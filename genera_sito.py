@@ -370,6 +370,10 @@ def calcola(griglia, sintesi, info, oggi_utc):
             "consigliati": consigliati,
             "profilo_f": voce["f"], "profilo_we": voce["we"],
         })
+        if profili["feriali"]["media"] is not None:
+            voce["media"] = round(profili["feriali"]["media"])
+        if profili["feriali"]["picco"]:
+            voce["punta"] = profili["feriali"]["picco"][0]
 
     parcheggi.sort(key=lambda p: (p["citta"], -(p["media_feriale"] or 0)))
     for c in catalogo:
@@ -532,6 +536,7 @@ def tabella_heat(p):
                              f'title="{GIORNI[d]} {ora(h)}: {o:.0f}% occupato">{o:.0f}</td>')
         righe.append(f'<tr><th class="d" scope="row">{GIORNI_BREVI[d]}</th>{"".join(celle)}</tr>')
     return f"""
+<p class="note scorri">Scorri la tabella di lato per vedere tutte le ore →</p>
 <div class="heat-wrap"><table class="heat">
 <caption class="note" style="caption-side:bottom;text-align:left;padding:.3rem .5rem">
 Occupazione media (%) per giorno e ora — ora italiana, ultimi {p['giorni']} giorni</caption>
@@ -661,6 +666,13 @@ def indice_citta(lista):
     return sum(o * t for o, t in v) / sum(t for _, t in v)
 
 
+def media_pesata_capienza(lista, *chiavi):
+    v = [(p["profili"][k]["media"], p["totali"]) for p in lista for k in chiavi if p["profili"][k]["media"] is not None]
+    if not v:
+        return None
+    return sum(o * t for o, t in v) / sum(t for _, t in v)
+
+
 def ora_critica_citta(lista):
     best = None
     for d in FERIALI + [6, 0]:
@@ -683,13 +695,13 @@ def tabella_classifica(lista):
         righe.append(
             f"<tr><td class='n'>{i}</td>"
             f"<td><a href='/parcheggi/{p['slug']}'>{e(p['nome_leggibile'])}</a></td>"
-            f"<td class='n'>{num(p['totali'])}</td>"
+            f"<td class='n opz'>{num(p['totali'])}</td>"
             f"<td class='n'><span class='pill {cls}'>{(p['media_feriale'] or 0):.0f}%</span></td>"
             f"<td class='n'>{ora(fer['picco'][0]) if fer['picco'] else '—'}</td>"
-            f"<td class='n'>{p['pct_pieno']:.0f}%</td>"
+            f"<td class='n opz'>{p['pct_pieno']:.0f}%</td>"
             f"<td>{fasce(p['consigliati']) or '<span class=note>spesso pieno</span>'}</td></tr>")
     return f"""<div class="rank-wrap"><table class="rank">
-<thead><tr><th>#</th><th>Parcheggio</th><th>Posti</th><th>Occ. media</th><th>Ora di punta</th><th>Pieno</th><th>Quando andare (feriali)</th></tr></thead>
+<thead><tr><th>#</th><th>Parcheggio</th><th class="opz">Posti</th><th>Occ. media</th><th>Punta</th><th class="opz">Pieno</th><th>Quando andare (feriali)</th></tr></thead>
 <tbody>{''.join(righe)}</tbody></table></div>"""
 
 
@@ -798,11 +810,18 @@ def genera_citta(c, stats, catalogo_c, oggi):
 
     # Lista iniziale (visibile anche senza JavaScript e ai motori di ricerca); app.js la sostituisce con i dati live
     if catalogo_c:
+        def meta_statica(v):
+            parti = [f"{num(v['posti'])} posti"]
+            if v.get("media") is not None:
+                parti.append(f"di solito {v['media']}% occupato nei feriali")
+            if v.get("punta") is not None:
+                parti.append(f"punta alle {ora(v['punta'])}")
+            return " · ".join(parti)
         iniziale = "".join(
             f'<article class="park"><div class="park-main"><h3>'
             + (f'<a href="/parcheggi/{v["slug"]}">{e(v["nome_leggibile"])}</a>' if v["slug"] else e(v["nome_leggibile"]))
-            + f'</h3><div class="park-meta">{num(v["posti"])} posti</div></div>'
-              f'<div class="park-side"><div class="free skeleton">…</div></div></article>'
+            + f'</h3><div class="park-meta">{meta_statica(v)}</div><div class="bar" aria-hidden="true"><span></span></div></div>'
+              f'<div class="park-side"><div class="free skeleton">…<small>liberi</small></div></div></article>'
             for v in catalogo_c)
     else:
         iniziale = '<p class="skeleton">Carico i posti liberi in tempo reale…</p>'
@@ -811,24 +830,40 @@ def genera_citta(c, stats, catalogo_c, oggi):
     if stats:
         idx = indice_citta(stats)
         crit = ora_critica_citta(stats)
-        piu_pieni = ", ".join(f'<a href="/parcheggi/{p["slug"]}">{e(p["nome_leggibile"])}</a>' for p in stats[:3])
-        piu_liberi = ", ".join(f'<a href="/parcheggi/{p["slug"]}">{e(p["nome_leggibile"])}</a>' for p in stats[-3:][::-1])
-        righe = "".join(
-            f'<a href="/parcheggi/{p["slug"]}"><span>{e(p["nome_leggibile"])}</span>'
-            f'<span class="{livello(p["media_feriale"])[0]}">{(p["media_feriale"] or 0):.0f}% · punta '
-            f'{ora(p["profili"]["feriali"]["picco"][0]) if p["profili"]["feriali"]["picco"] else "—"}</span></a>'
-            for p in stats)
+        piu_pieni = elenco_naturale([f'<a href="/parcheggi/{p["slug"]}">{e(p["nome_leggibile"])}</a>' for p in stats[:3]])
+        piu_liberi = elenco_naturale([f'<a href="/parcheggi/{p["slug"]}">{e(p["nome_leggibile"])}</a>' for p in stats[-3:][::-1]])
+        grande = max(catalogo_c, key=lambda v: v["posti"])
+        we = media_pesata_capienza(stats, "sabato", "domenica")
+        mai_pieni = sum(1 for p in stats if p["pct_pieno"] < 1)
+        righe_num = [
+            ("Parcheggi monitorati", f"{n_cat}"),
+            ("Posti auto in totale", num(posti)),
+            ("Parcheggio più grande", f"{e(grande['nome_leggibile'])} ({num(grande['posti'])} posti)"),
+            ("Occupazione media nei feriali, 8–21", f"{idx:.0f}%"),
+        ]
+        if we is not None:
+            righe_num.append(("Occupazione media nel weekend, 8–21", f"{we:.0f}%"))
+        if crit:
+            righe_num.append(("Momento più difficile", f"{GIORNI[crit[0]].lower()} verso le {ora(crit[1])}"))
+        righe_num.append(("Parcheggi quasi mai pieni", f"{mai_pieni} su {len(stats)}"))
+        frase_we = ""
+        if we is not None:
+            frase_we = (f"Nel weekend l'occupazione media {'scende al' if we < idx else 'è del'} "
+                        f"<strong>{we:.0f}%</strong>.")
+        tabella = "".join(f"<tr><th scope='row'>{a}</th><td>{b}</td></tr>" for a, b in righe_num)
         seo = f"""
 <h2>Quando è più facile trovare parcheggio a {c}</h2>
 <div class="box">
-<p>Nei giorni feriali, tra le 8 e le 21, i parcheggi in struttura di {c} sono occupati in media al <strong>{idx:.0f}%</strong>
-(indice di saturazione ParkPulse).{f' Il momento più difficile è <strong>{giorno_art(crit[0])} verso le {ora(crit[1])}</strong> ({crit[2]:.0f}%).' if crit else ''}</p>
-<p>I parcheggi più sotto pressione sono {piu_pieni}; quelli dove di solito è più facile trovare posto sono {piu_liberi}.</p>
+<p>Nei giorni feriali, tra le 8 e le 21, i parcheggi in struttura di {c} sono occupati in media al <strong>{idx:.0f}%</strong>.{f' Il momento più difficile è <strong>{giorno_art(crit[0])} verso le {ora(crit[1])}</strong> ({crit[2]:.0f}%).' if crit else ''}
+{frase_we}</p>
+<p>I parcheggi più sotto pressione sono {piu_pieni}; quelli dove di solito è più facile trovare posto sono {piu_liberi}.
+Ogni parcheggio ha una pagina con ora di punta, orari consigliati e occupazione per giorno e ora.</p>
 </div>
-<h3>Orari migliori per ogni parcheggio</h3>
-<p class="note" style="margin-bottom:.6rem">Occupazione media nei feriali (8–21) e ora di punta · aggiornato il {oggi.strftime('%d/%m/%Y')}</p>
-<div class="list">{righe}</div>
-<p style="margin-top:1rem"><a href="/osservatorio/#{slug}">Classifica completa nell'Osservatorio →</a></p>"""
+<h3>{c} in numeri</h3>
+<table class="numeri"><tbody>{tabella}</tbody></table>
+<p class="note">Statistiche su {num(sum(p['rilevazioni'] for p in stats))} rilevazioni degli ultimi {GIORNI_FINESTRA} giorni,
+aggiornate il {oggi.strftime('%d/%m/%Y')}. Fonte: <a href="{CITTA[c]['fonte_url']}">{e(CITTA[c]['fonte'])}</a>.
+<a href="/osservatorio/#{slug}">Classifica completa nell'Osservatorio →</a></p>"""
 
     faq = [
         (f"Perché non vedo i posti liberi di {c}?",
@@ -860,6 +895,20 @@ def genera_citta(c, stats, catalogo_c, oggi):
                         f'(<a href="{CITTA[c]["fonte_url"]}">{e(CITTA[c]["fonte"])}</a>) non si aggiorna {quando} e ripete '
                         f'sempre gli stessi valori. Per non mostrarti numeri sbagliati li abbiamo esclusi: torneranno qui '
                         f'automaticamente appena la fonte riprenderà.</p>')
+    toolbar = f"""<div class="toolbar">
+  <label class="sr-only" for="cerca">Cerca un parcheggio a {c}</label>
+  <input id="cerca" type="search" placeholder="Cerca un parcheggio a {c}" autocomplete="off" enterkeyhint="search">
+  <div class="azioni">
+    <button id="btn-vicino" class="chip primary" type="button">Vicino a me</button>
+    <div class="seg" role="group" aria-label="Ordina">
+      <button type="button" data-ordine="liberi" aria-pressed="true">Più posti</button>
+      <button type="button" data-ordine="vicino" aria-pressed="false">Più vicini</button>
+    </div>
+    <button id="btn-mappa" class="chip" type="button" aria-expanded="false" aria-controls="box-mappa">Mappa</button>
+  </div>
+</div>"""
+    mappa = f"""<aside id="box-mappa" class="box-mappa"><div id="mappa" class="mappa" role="region" aria-label="Mappa dei parcheggi di {c}"></div>
+  <p class="note legenda-mappa"><span class="facile">●</span> libero · <span class="medio">●</span> quasi pieno · <span class="difficile">●</span> pieno</p></aside>"""
     corpo = f"""
 <div class="live-head">
   <h1>{'Parcheggi a ' + c if sosp else 'Parcheggi liberi a ' + c}</h1>
@@ -868,26 +917,17 @@ def genera_citta(c, stats, catalogo_c, oggi):
 <div id="sommario" class="sommario"></div>
 {avviso_ferma}
 <p id="avviso" class="avviso" hidden></p>
-<div class="toolbar">
-  <button id="btn-vicino" class="chip primary" type="button">📍 Vicino a me</button>
-  <label class="sr-only" for="cerca">Cerca parcheggio</label>
-  <input id="cerca" type="search" placeholder="Cerca parcheggio…" autocomplete="off">
-  <div class="seg" role="group" aria-label="Ordina">
-    <button type="button" data-ordine="liberi" aria-pressed="true">Più posti</button>
-    <button type="button" data-ordine="vicino" aria-pressed="false">Più vicini</button>
-  </div>
-</div>
+{'' if sosp else toolbar}
 <div class="live-grid">
-  <div id="lista" class="park-list">{iniziale}</div>
-  <aside><div id="mappa" class="mappa" aria-label="Mappa dei parcheggi di {c}"></div>
-  <p class="note" style="margin-top:.4rem">Colori: <span class="facile">●</span> libero · <span class="medio">●</span> quasi pieno · <span class="difficile">●</span> pieno</p></aside>
+  <div id="lista" class="park-list">{'' if sosp else iniziale}</div>
+  {'' if sosp else mappa}
 </div>
 <noscript><p class="avviso">Attiva JavaScript per vedere i posti liberi in tempo reale.</p></noscript>
 {seo}
 <h2>Domande frequenti</h2>
 <div class="faq">{faq_html}</div>
-<p class="note" style="margin-top:1.2rem">Fonte dati: <a href="{CITTA[c]['fonte_url']}">{e(CITTA[c]['fonte'])}</a>.
-Altre città: {' · '.join(f'<a href="/{CITTA[x]["slug"]}/">{x}</a>' for x in CITTA if x != c)}</p>
+<p class="altre-citta">Altre città: {' · '.join(f'<a href="/{CITTA[x]["slug"]}/">Parcheggi {x}</a>' for x in CITTA if x != c)}</p>
+{box_sostegno()}
 """
     jsonld = [
         {"@context": "https://schema.org", "@type": "WebPage", "name": titolo, "url": url, "inLanguage": "it",

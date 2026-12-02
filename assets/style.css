@@ -49,7 +49,7 @@ main{max-width:1120px;margin:0 auto;padding:1.25rem 1rem 2.5rem}
 main.narrow{max-width:900px}
 .crumbs{font-size:.85rem;color:var(--muted);margin-bottom:.7rem}
 .crumbs a{color:var(--muted);text-decoration:none;display:inline-block;padding:.35rem 0}
-.tag{display:inline-block;font-size:.78rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--orange);margin-bottom:.4rem}
+.tag{display:inline-block;font-size:.8rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--orange);margin-bottom:.4rem}
 h1{font-size:clamp(1.65rem,5vw,2.35rem);line-height:1.15;letter-spacing:-.025em;margin-bottom:.5rem}
 h2{font-size:1.3rem;letter-spacing:-.01em;margin:2.4rem 0 .7rem;line-height:1.3}
 h3{font-size:1.05rem;margin:1.2rem 0 .4rem}
@@ -134,7 +134,7 @@ h3{font-size:1.05rem;margin:1.2rem 0 .4rem}
   border:1px solid var(--border);border-left:4px solid var(--bg3);border-radius:var(--radius);padding:.75rem .9rem;min-height:96px}
 .park.ok{border-left-color:var(--ok)}.park.mid{border-left-color:var(--mid)}.park.full{border-left-color:var(--full)}
 .park h3{margin:0;font-size:1.05rem;line-height:1.3}
-.park h3 a{color:var(--text);text-decoration:none;display:inline-block;padding:.15rem 0}
+.park h3 a{color:var(--text);text-decoration:none;display:inline-block;padding:.45rem 0;margin:-.3rem 0}
 .park h3 a:hover{color:var(--orange)}
 .park-meta{font-size:.88rem;color:var(--muted);margin-top:.05rem}
 .bar{height:6px;background:var(--bg3);border-radius:99px;overflow:hidden;margin-top:.45rem}
@@ -143,7 +143,7 @@ h3{font-size:1.05rem;margin:1.2rem 0 .4rem}
 .park-side{display:flex;flex-direction:column;align-items:flex-end;gap:.4rem}
 .free{font-size:1.65rem;font-weight:800;line-height:1;text-align:right;letter-spacing:-.01em}
 .ok .free{color:var(--ok)}.mid .free{color:var(--mid)}.full .free{color:var(--full)}
-.free small{display:block;font-size:.78rem;font-weight:500;color:var(--muted);margin-top:3px}
+.free small{display:block;font-size:.8rem;font-weight:500;color:var(--muted);margin-top:3px}
 .go{display:inline-flex;align-items:center;justify-content:center;background:var(--text);color:var(--bg);text-decoration:none;font-weight:700;font-size:.92rem;
   padding:0 16px;border-radius:10px;min-height:var(--tap);min-width:72px;white-space:nowrap}
 .go:hover{background:var(--orange);color:#fff}
@@ -182,7 +182,7 @@ table.heat td.nd{background:var(--bg3);color:var(--muted);text-shadow:none;font-
 .profilo-ore{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:3px;padding:.2rem .6rem .5rem;font-size:.75rem;color:var(--muted);
   text-align:center;background:var(--bg2);border:1px solid var(--border);border-top:0;border-radius:0 0 var(--radius) var(--radius);margin-bottom:.8rem}
 table.rank{width:100%;border-collapse:collapse;font-size:.92rem}
-table.rank th{text-align:left;font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700;padding:.5rem .4rem;border-bottom:1px solid var(--border)}
+table.rank th{text-align:left;font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700;padding:.5rem .4rem;border-bottom:1px solid var(--border)}
 table.rank td{padding:.6rem .4rem;border-bottom:1px solid var(--border);vertical-align:top}
 table.rank td a{display:inline-block;padding:.1rem 0}
 table.rank td.n{white-space:nowrap}
@@ -217,3 +217,15 @@ footer a{color:var(--sub)}
   .support .cta-row{display:grid;grid-template-columns:1fr}
   .trust{font-size:.84rem}
 }
+@media (max-width:899px){.box-mappa{display:none}.box-mappa.aperta{display:block}}
+table.numeri{width:100%;border-collapse:collapse;margin-top:.3rem;font-size:.95rem}
+table.numeri th{text-align:left;font-weight:400;color:var(--sub);padding:.55rem .4rem .55rem 0;border-bottom:1px solid var(--border)}
+table.numeri td{text-align:right;font-weight:700;padding:.55rem 0;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums}
+.altre-citta{margin-top:1.4rem;display:flex;flex-wrap:wrap;gap:.2rem 1rem;align-items:center;color:var(--muted)}
+.altre-citta a{display:inline-flex;align-items:center;min-height:var(--tap);font-weight:600}
+/* Barra strumenti: ricerca + mappa sopra, "vicino a me" + ordinamento sotto (smartphone); tutto in riga su desktop */
+.toolbar{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"cerca cerca mappa" "vicino ordina ordina"}
+.toolbar .azioni{display:contents}
+.toolbar input[type=search]{grid-area:cerca}
+#btn-vicino{grid-area:vicino}.toolbar .seg{grid-area:ordina;justify-self:start}#btn-mappa{grid-area:mappa;min-height:50px}
+@media (min-width:900px){.toolbar{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"cerca vicino ordina"}}

@@ -288,10 +288,15 @@
       }
     }
 
+    // La mappa (Leaflet, ~150 KB) si carica solo quando serve: su desktop quando entra nello schermo,
+    // su smartphone solo se l'utente tocca "Mappa".
     function initMappa() {
-      var el = $("#mappa");
+      var el = $("#mappa"), box = $("#box-mappa"), btn = $("#btn-mappa");
       if (!el) return;
+      var avviata = false;
       var avvia = function () {
+        if (avviata) return;
+        avviata = true;
         caricaLeaflet().then(function (L) {
           mappa = L.map(el, { scrollWheelZoom: false }).setView(CENTRI[citta] || [44.5, 11.3], 13);
           L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -301,6 +306,17 @@
           if (stato.dati) render();
         }).catch(function () { el.innerHTML = '<p class="skeleton" style="padding:1rem">Mappa non disponibile.</p>'; });
       };
+      if (btn && box) btn.addEventListener("click", function () {
+        var aperta = box.classList.toggle("aperta");
+        btn.setAttribute("aria-expanded", String(aperta));
+        btn.textContent = aperta ? "Chiudi mappa" : "Mappa";
+        if (aperta) {
+          avvia();
+          if (mappa) setTimeout(function () { mappa.invalidateSize(); }, 50);
+          track("mappa_aperta", { citta: citta });
+        }
+      });
+      if (window.matchMedia && window.matchMedia("(max-width: 899px)").matches) return;
       if ("IntersectionObserver" in window) {
         var io = new IntersectionObserver(function (es) {
           if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); avvia(); }
