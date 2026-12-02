@@ -1,0 +1,5 @@
+# ParkPulse — tutti i contenuti pubblici sono indicizzabili, anche dai motori di ricerca AI.
+User-agent: *
+Allow: /
+
+Sitemap: https://parkpulse.it/sitemap.xml
