@@ -261,6 +261,9 @@ def profilo_orario(grid, dows):
     return out
 
 
+FONTI_FERME = set()   # città con almeno un parcheggio dalla serie piatta (fonte bloccata)
+
+
 def calcola(griglia, sintesi, info, oggi_utc):
     """Restituisce (parcheggi con statistiche sufficienti, catalogo di tutti i parcheggi attivi)."""
     limite_attivo = (oggi_utc - timedelta(days=ATTIVO_ENTRO_GIORNI)).strftime("%Y-%m-%d")
@@ -281,6 +284,12 @@ def calcola(griglia, sintesi, info, oggi_utc):
         cc = celle[chiave]
         grid = {(c["dow"], c["h"]): c for c in cc}
         inf = info_map.get(chiave, {})
+        # Serie "piatta": la fonte ripete sempre lo stesso valore (es. Firenze bloccata da settembre 2026).
+        # Non è un dato reale: il parcheggio viene escluso da statistiche e catalogo.
+        valori = [c["occ"] for c in cc]
+        if sum(c["n"] for c in cc) >= 20 and max(valori) - min(valori) < 1:
+            FONTI_FERME.add(s["citta"])
+            continue
         voce = {
             "nome": s["nome"], "nome_leggibile": nome_leggibile(s["nome"]), "slug": None,
             "posti": int(inf.get("totali") or s["totali"]),
@@ -683,6 +692,10 @@ def genera_osservatorio(parcheggi, tot, oggi):
     sezioni, riassunto = [], []
     for c, lista in per_citta.items():
         if not lista:
+            if c in FONTI_FERME:
+                sezioni.append(f'<h2 id="{CITTA[c]["slug"]}">{c}</h2><p class="avviso">La fonte ufficiale '
+                               f'({e(CITTA[c]["fonte"])}) ripete da settimane gli stessi valori: i dati di {c} sono '
+                               f'esclusi finché non riprenderà ad aggiornarsi.</p>')
             continue
         idx = indice_citta(lista)
         crit = ora_critica_citta(lista)
@@ -822,12 +835,18 @@ def genera_citta(c, stats, catalogo_c, oggi):
     ]
     faq_html = "".join(f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in faq)
 
+    avviso_ferma = ""
+    if c in FONTI_FERME and not stats:
+        avviso_ferma = (f'<p class="avviso"><b>⚠️ La fonte ufficiale di {c} ha smesso di aggiornarsi.</b> '
+                        f'Il servizio open data ({e(CITTA[c]["fonte"])}) ripete da settimane gli stessi valori, quindi '
+                        f'non possiamo mostrare posti liberi affidabili. Appena riprenderà, i dati torneranno qui automaticamente.</p>')
     corpo = f"""
 <div class="live-head">
   <h1>Parcheggi liberi a {c}</h1>
   <p id="stato" class="stato" aria-live="polite"><span class="dot off"></span>Carico i dati in tempo reale…</p>
 </div>
 <div id="sommario" class="sommario"></div>
+{avviso_ferma}
 <p id="avviso" class="avviso" hidden></p>
 <div class="toolbar">
   <button id="btn-vicino" class="chip primary" type="button">📍 Vicino a me</button>

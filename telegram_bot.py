@@ -76,11 +76,28 @@ def fetch_torino():
         print(f"Errore fetch_torino: {e}")
         return []
 
+def firenze_ferma(lista, max_ore=6):
+    """True se la fonte di Firenze non si aggiorna da più di max_ore (campo UpdateDate fermo)."""
+    from datetime import datetime as _dt, timezone as _tz
+    date = []
+    for f in lista or []:
+        p = f.get("properties", f) if isinstance(f, dict) else {}
+        try:
+            date.append(_dt.fromisoformat(str(p.get("UpdateDate"))[:19]))
+        except ValueError:
+            pass
+    if not date:
+        return False
+    return (_dt.now(_tz.utc).replace(tzinfo=None) - max(date)).total_seconds() / 3600 > max_ore
+
+
 def fetch_firenze():
     try:
         url = "https://datastore.comune.fi.it/od/ParkFreeSpot.json"
         r = requests.get(url, timeout=10)
         data = r.json()
+        if firenze_ferma(data):
+            return []
         # Stesse capienze di motore_db.py / streamlit_app.py
         TOTALI = {
             "Parterre": 630, "Palazzo": 480, "Oltrarno": 392, "Fortezza": 650,

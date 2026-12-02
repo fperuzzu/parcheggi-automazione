@@ -26,6 +26,19 @@ npx wrangler deploy
 Verifica: apri `https://parkpulse.it/api/live`. Deve restituire un JSON con le tre città.
 La pagina `https://parkpulse.it/torino/` mostrerà "Aggiornato alle HH:MM · adesso".
 
+### `/api/live` restituisce "Page not found · GitHub Pages"
+
+Significa che il traffico di parkpulse.it va direttamente a GitHub e non passa da
+Cloudflare, quindi la route del Worker non viene mai usata. Si risolve in due passi:
+
+1. Cloudflare → parkpulse.it → **DNS**: sui record di `parkpulse.it` (i 4 record A
+   `185.199.108–111.153` e/o il CNAME `www`) attiva il **Proxy** (nuvola arancione).
+2. Cloudflare → parkpulse.it → **SSL/TLS** → modalità **Full**. Con la modalità
+   "Flexible" il sito va in loop di redirect, perché GitHub Pages forza HTTPS.
+
+Se il dominio non compare tra i siti del tuo account Cloudflare, i DNS sono gestiti
+altrove: usa la soluzione qui sotto.
+
 ### Se parkpulse.it non è su Cloudflare
 
 1. In `wrangler.toml` commenta il blocco `routes`, poi esegui `npx wrangler deploy`.

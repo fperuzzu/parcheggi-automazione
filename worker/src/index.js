@@ -90,9 +90,22 @@ export async function leggiTorino() {
   throw new Error("Torino: nessun dato");
 }
 
-export function parseFirenze(data) {
+// La fonte di Firenze a volte smette di aggiornarsi e ripete sempre gli stessi valori
+// (campo UpdateDate fermo). Oltre questa soglia i dati vengono scartati.
+const FIRENZE_MAX_ORE = 6;
+
+export function parseFirenze(data, adesso = Date.now()) {
   const lista = Array.isArray(data) ? data : (data.features || []);
   const out = [];
+  let ultimo = null;
+  for (const f of lista) {
+    const p = (f && f.properties) || f || {};
+    const t = Date.parse(p.UpdateDate || "");
+    if (Number.isFinite(t) && (ultimo === null || t > ultimo)) ultimo = t;
+  }
+  if (ultimo !== null && adesso - ultimo > FIRENZE_MAX_ORE * 3600 * 1000) {
+    throw new Error("fonte ferma dal " + new Date(ultimo).toISOString().slice(0, 10));
+  }
   for (const f of lista) {
     const p = (f && f.properties) || f || {};
     const nome = p.Name || p.name;
@@ -108,13 +121,16 @@ export function parseFirenze(data) {
 }
 
 export async function leggiFirenze() {
+  let errore = new Error("Firenze: nessun dato");
   for (const url of ["https://datastore.comune.fi.it/od/ParkFreeSpot.json", "http://datastore.comune.fi.it/od/ParkFreeSpot.json"]) {
+    let data;
     try {
-      const out = parseFirenze(await (await getConTimeout(url, "application/json, */*")).json());
-      if (out.length) return out;
-    } catch (e) { /* prova l'URL successivo */ }
+      data = await (await getConTimeout(url, "application/json, */*")).json();
+    } catch (e) { errore = e; continue; /* prova l'URL successivo */ }
+    const out = parseFirenze(data);   // se la fonte è ferma l'errore arriva al chiamante
+    if (out.length) return out;
   }
-  throw new Error("Firenze: nessun dato");
+  throw errore;
 }
 
 const FONTI = { Bologna: leggiBologna, Torino: leggiTorino, Firenze: leggiFirenze };

@@ -120,11 +120,12 @@
       });
       return { lista: lista, aggiornato: liveCitta.aggiornato, live: true };
     }
+    var errore = liveCitta && liveCitta.errore ? String(liveCitta.errore) : null;
     cat.forEach(function (c) {
       lista.push({ nome: c.nome, titolo: c.nome_leggibile || c.nome, slug: c.slug, liberi: null, totali: c.posti,
         occ: null, lat: c.lat, lon: c.lon, tipico: tipicoAdesso(c) });
     });
-    return { lista: lista, aggiornato: null, live: false };
+    return { lista: lista, aggiornato: null, live: false, errore: errore };
   }
 
   function badge(p) {
@@ -204,7 +205,8 @@
       var f = stato.filtro.trim().toLowerCase();
       var vis = ordina(d.lista).filter(function (p) { return !f || p.titolo.toLowerCase().indexOf(f) >= 0; });
       elLista.innerHTML = vis.length ? vis.map(cardHTML).join("")
-        : '<p class="skeleton">Nessun parcheggio corrisponde alla ricerca.</p>';
+        : '<p class="skeleton">' + (d.lista.length ? "Nessun parcheggio corrisponde alla ricerca."
+          : "Nessun dato affidabile disponibile per " + esc(citta) + " in questo momento.") + "</p>";
 
       // Stato e sommario
       var min = minutiFa(d.aggiornato);
@@ -228,8 +230,12 @@
       } else {
         elStato.innerHTML = '<span class="dot off"></span>Dati in tempo reale non disponibili';
         elAvviso.hidden = false;
-        elAvviso.textContent = "Al momento la fonte ufficiale non risponde. Ti mostriamo quanto sono pieni di solito " +
-          "i parcheggi a quest'ora; riprova tra qualche minuto per i posti liberi.";
+        elAvviso.textContent = d.errore && d.errore.indexOf("ferma") >= 0
+          ? "La fonte ufficiale di " + citta + " non si aggiorna (" + d.errore + "): non mostriamo numeri che potrebbero essere sbagliati."
+          : d.lista.length
+            ? "Al momento la fonte ufficiale non risponde. Ti mostriamo quanto sono pieni di solito " +
+              "i parcheggi a quest'ora; riprova tra qualche minuto per i posti liberi."
+            : "Al momento la fonte ufficiale non fornisce dati aggiornati. Riprova più tardi.";
         elSommario.innerHTML = "";
       }
       aggiornaMappa(vis);
@@ -339,6 +345,9 @@
           var lib = d.lista.reduce(function (s, p) { return s + (p.liberi || 0); }, 0);
           elFree.textContent = fmtNum(lib);
           elSub.textContent = "posti liberi in " + d.lista.length + " parcheggi · ore " + fmtOra(d.aggiornato);
+        } else if (d.errore && d.errore.indexOf("ferma") >= 0) {
+          elFree.textContent = "—";
+          elSub.textContent = "fonte ufficiale ferma: dati non disponibili";
         } else if (d.lista.length) {
           elFree.textContent = d.lista.length;
           elSub.textContent = "parcheggi monitorati";

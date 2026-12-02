@@ -317,6 +317,21 @@ def aggiorna_firenze(db: TursoDB, now: str) -> int:
 
     raw_list = data if isinstance(data, list) else data.get("features", [])
     records, infos = [], []
+
+    # La fonte di Firenze a volte si blocca e ripete sempre gli stessi valori (UpdateDate fermo):
+    # in quel caso non salviamo nulla, altrimenti lo storico si riempie di dati falsi.
+    date_agg = []
+    for feat in raw_list:
+        props = feat.get("properties", feat) if isinstance(feat, dict) else {}
+        try:
+            date_agg.append(datetime.fromisoformat(str(props.get("UpdateDate"))[:19]))
+        except ValueError:
+            pass
+    if date_agg:
+        eta_ore = (datetime.now(timezone.utc).replace(tzinfo=None) - max(date_agg)).total_seconds() / 3600
+        if eta_ore > 6:
+            log.error("✗ Firenze: fonte ferma dal %s (%.0f ore fa), nessun dato salvato", max(date_agg), eta_ore)
+            return 0
     for feat in raw_list:
         try:
             props  = feat.get("properties", feat) if isinstance(feat, dict) else {}

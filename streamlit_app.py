@@ -558,6 +558,21 @@ def fetch_torino() -> pd.DataFrame:
     return pd.DataFrame(columns=["nome","liberi","occupati","totali","lat","lon"])
 
 
+def firenze_ferma(lista, max_ore=6):
+    """True se la fonte di Firenze non si aggiorna da più di max_ore (campo UpdateDate fermo)."""
+    from datetime import datetime as _dt, timezone as _tz
+    date = []
+    for f in lista or []:
+        p = f.get("properties", f) if isinstance(f, dict) else {}
+        try:
+            date.append(_dt.fromisoformat(str(p.get("UpdateDate"))[:19]))
+        except ValueError:
+            pass
+    if not date:
+        return False
+    return (_dt.now(_tz.utc).replace(tzinfo=None) - max(date)).total_seconds() / 3600 > max_ore
+
+
 @st.cache_data(ttl=120)
 def fetch_firenze() -> pd.DataFrame:
     """Endpoint unico ParkFreeSpot.json — lista con Name, FreeSpot, Latitude, Longitude."""
@@ -571,6 +586,9 @@ def fetch_firenze() -> pd.DataFrame:
         return pd.DataFrame(columns=["nome","liberi","occupati","totali","lat","lon"])
 
     records = data if isinstance(data, list) else data.get("features", [])
+    if firenze_ferma(records):
+        # Fonte bloccata: meglio "non disponibile" che numeri vecchi di mesi
+        return pd.DataFrame(columns=["nome","liberi","occupati","totali","lat","lon"])
     rows = []
     for rec in records:
         props = rec.get("properties", rec) if isinstance(rec, dict) else {}
