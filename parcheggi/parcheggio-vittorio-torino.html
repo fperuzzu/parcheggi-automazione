@@ -22,7 +22,7 @@
 <link rel="icon" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
 <link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/assets/style.css?v=c9e437e7">
+<link rel="stylesheet" href="/assets/style.css?v=fe502b7b">
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-H5D1JNW6R1');addEventListener('load',function(){setTimeout(function(){var s=document.createElement('script');s.async=1;s.src='https://www.googletagmanager.com/gtag/js?id=G-H5D1JNW6R1';document.head.appendChild(s)},1500)});</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "ParkingFacility", "name": "Parcheggio Vittorio", "url": "https://parkpulse.it/parcheggi/parcheggio-vittorio-torino", "description": "Posti liberi in tempo reale al parcheggio Vittorio di Torino. Ora di punta nei feriali 20:00 (73%), più libero verso le 08:00. 476 posti, dati ufficiali.", "containedInPlace": {"@type": "City", "name": "Torino"}, "address": {"@type": "PostalAddress", "addressLocality": "Torino", "addressCountry": "IT"}, "geo": {"@type": "GeoCoordinates", "latitude": 45.064784, "longitude": 7.695425}, "amenityFeature": {"@type": "LocationFeatureSpecification", "name": "Posti auto", "value": 476}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "ParkPulse", "item": "https://parkpulse.it/"}, {"@type": "ListItem", "position": 2, "name": "Parcheggi Torino", "item": "https://parkpulse.it/torino/"}, {"@type": "ListItem", "position": 3, "name": "Parcheggio Vittorio", "item": "https://parkpulse.it/parcheggi/parcheggio-vittorio-torino"}]}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "A che ora è più facile trovare posto al parcheggio Vittorio?", "acceptedAnswer": {"@type": "Answer", "text": "Nei giorni feriali, tra le 8 e le 21, il momento più tranquillo è verso le 08:00 con un'occupazione media del 41%. Le fasce più favorevoli sono 7:00–20:00."}}, {"@type": "Question", "name": "Quando è più pieno il parcheggio Vittorio?", "acceptedAnswer": {"@type": "Answer", "text": "Il picco nei feriali è verso le 20:00 (73% di occupazione media); il giorno più difficile è il sabato."}}, {"@type": "Question", "name": "Quanti posti ha il parcheggio Vittorio di Torino?", "acceptedAnswer": {"@type": "Answer", "text": "Il parcheggio Vittorio ha 476 posti auto secondo i dati ufficiali."}}, {"@type": "Question", "name": "Come vedere quanti posti liberi ci sono adesso al parcheggio Vittorio?", "acceptedAnswer": {"@type": "Answer", "text": "Questa pagina mostra i posti liberi in tempo reale, presi dalle fonti ufficiali. Nella pagina Parcheggi Torino di ParkPulse trovi tutti i parcheggi della città ordinati per posti liberi o per distanza."}}]}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "url": "https://parkpulse.it/parcheggi/parcheggio-vittorio-torino", "name": "Parcheggio Vittorio Torino: posti liberi e orari migliori | ParkPulse", "inLanguage": "it", "dateModified": "2026-12-02", "publisher": {"@id": "https://parkpulse.it/#org"}, "isPartOf": {"@type": "WebSite", "url": "https://parkpulse.it/", "name": "ParkPulse"}}</script>
 </head>
@@ -35,6 +35,20 @@
 <p class="lead">476 posti · posti liberi in tempo reale e orari migliori, dai dati ufficiali di 5T Torino — Open Data.</p>
 <div id="live-park" class="live-park" aria-live="polite"><span class="skeleton">Carico i posti liberi in tempo reale…</span></div>
 <div class="cta-row"><a class="cta" href="https://www.google.com/maps/dir/?api=1&destination=45.064784,7.695425&travelmode=driving" data-ev="naviga_maps">Naviga con Google Maps</a><a class="cta sec" href="https://waze.com/ul?ll=45.064784,7.695425&navigate=yes" data-ev="naviga_waze">Waze</a><a class="cta sec" href="/torino/">Tutti i parcheggi di Torino</a></div>
+
+<section class="oggi" data-grafico-parcheggio="VITTORIO">
+  <div class="oggi-head">
+    <h2>Com'è di solito, ora per ora</h2>
+    <div class="seg seg-giorno" role="group" aria-label="Tipo di giorno">
+      <button type="button" data-giorno="f" aria-pressed="true">Feriali</button>
+      <button type="button" data-giorno="we" aria-pressed="false">Weekend</button>
+    </div>
+  </div>
+  <div class="fatti" aria-live="polite"></div>
+  <div class="grafico" role="img" aria-label="Occupazione tipica per ora di il parcheggio Vittorio"></div>
+  <p class="oggi-testo">Nei giorni feriali il parcheggio Vittorio è più pieno verso le <strong>20:00</strong> (73%) e più libero verso le <strong>08:00</strong> (41%). Nel weekend il parcheggio Vittorio è più pieno verso le <strong>12:00</strong> (96%) e più libero verso le <strong>08:00</strong> (49%).</p>
+  <p class="note">Linea: media storica su 403 rilevazioni ufficiali in 83 giorni. Punto: ultimo dato.</p>
+</section>
 
 <h2>Quando conviene andare</h2>
 <div class="kpis">
@@ -84,6 +98,6 @@ Occupazione media (%) per giorno e ora — ora italiana, ultimi 83 giorni</capti
   <a href="https://parcheggi-automazione.streamlit.app" data-ev="dashboard_click">Dashboard e CSV</a><a href="https://t.me/parkpulse_it_bot" data-ev="telegram_click">Telegram</a>
   <a href="mailto:info@parkpulse.it">info@parkpulse.it</a><a href="https://paypal.me/parkpulse/3EUR" data-ev="donazione_click">Sostieni il progetto</a></nav>
 </footer>
-<script src="/assets/app.js?v=0ad8097c" defer></script>
+<script src="/assets/app.js?v=0b2808d0" defer></script>
 </body>
 </html>
