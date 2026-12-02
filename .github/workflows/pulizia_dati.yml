@@ -1,0 +1,25 @@
+name: Pulizia dati non reali
+
+# Solo manuale. Prima esegui senza "applica" e controlla i numeri nel log.
+on:
+  workflow_dispatch:
+    inputs:
+      applica:
+        description: "Cancella davvero (altrimenti è solo una prova)"
+        type: boolean
+        default: false
+
+jobs:
+  pulizia:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests
+      - name: Pulizia storico
+        env:
+          TURSO_URL: ${{ secrets.TURSO_URL }}
+          TURSO_TOKEN: ${{ secrets.TURSO_TOKEN }}
+        run: python pulizia_db.py ${{ inputs.applica && '--applica' || '' }}
