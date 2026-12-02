@@ -3,68 +3,73 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>ParkPulse — Trova parcheggio libero in tempo reale | Bologna, Torino, Firenze</title>
-<meta name="description" content="Posti liberi adesso nei parcheggi di Bologna, Torino e Firenze, da dati ufficiali. Ordina per distanza, confronta con il solito e parti con un tocco. Gratis, senza app.">
+<title>Parcheggi liberi in tempo reale a Bologna e Torino | ParkPulse</title>
+<meta name="description" content="Posti liberi adesso nei 40 parcheggi in struttura di Bologna e Torino, dai dati open data ufficiali. Cerca, ordina per distanza e parti. Gratis, senza app.">
 <link rel="canonical" href="https://parkpulse.it/">
-<meta property="og:title" content="ParkPulse — Trova parcheggio libero in tempo reale | Bologna, Torino, Firenze">
-<meta property="og:description" content="Posti liberi adesso nei parcheggi di Bologna, Torino e Firenze, da dati ufficiali. Ordina per distanza, confronta con il solito e parti con un tocco. Gratis, senza app.">
+
+<meta property="og:title" content="Parcheggi liberi in tempo reale a Bologna e Torino | ParkPulse">
+<meta property="og:description" content="Posti liberi adesso nei 40 parcheggi in struttura di Bologna e Torino, dai dati open data ufficiali. Cerca, ordina per distanza e parti. Gratis, senza app.">
 <meta property="og:url" content="https://parkpulse.it/">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://parkpulse.it/icons/icon-512.png">
+<meta property="og:image" content="https://parkpulse.it/icons/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:site_name" content="ParkPulse">
+<meta name="twitter:card" content="summary_large_image">
 <meta property="og:locale" content="it_IT">
 <meta name="theme-color" content="#ff8c00">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
 <link rel="manifest" href="/manifest.json">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/style.css?v=2633c2f2">
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-H5D1JNW6R1"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-H5D1JNW6R1');</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "ParkPulse", "url": "https://parkpulse.it/", "inLanguage": "it"}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "ParkPulse", "url": "https://parkpulse.it/", "applicationCategory": "TravelApplication", "operatingSystem": "Web", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}</script>
+<link rel="stylesheet" href="/assets/style.css?v=c9e437e7">
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-H5D1JNW6R1');addEventListener('load',function(){setTimeout(function(){var s=document.createElement('script');s.async=1;s.src='https://www.googletagmanager.com/gtag/js?id=G-H5D1JNW6R1';document.head.appendChild(s)},1500)});</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "ParkPulse", "url": "https://parkpulse.it/", "inLanguage": "it", "description": "Posti liberi adesso nei 40 parcheggi in struttura di Bologna e Torino, dai dati open data ufficiali. Cerca, ordina per distanza e parti. Gratis, senza app.", "publisher": {"@id": "https://parkpulse.it/#org"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "@id": "https://parkpulse.it/#org", "name": "ParkPulse", "url": "https://parkpulse.it/", "logo": "https://parkpulse.it/icons/icon-512.png", "email": "info@parkpulse.it", "description": "Progetto indipendente che pubblica i posti liberi dei parcheggi italiani dai dati open data ufficiali.", "sameAs": ["https://t.me/parkpulse_it_bot"]}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "ParkPulse", "url": "https://parkpulse.it/", "applicationCategory": "TravelApplication", "operatingSystem": "Web", "inLanguage": "it", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}</script>
 </head>
 <body data-page="home">
-<nav class="topnav"><a class="logo" href="/">🅿 ParkPulse</a><div class="nav-links"><a href="/bologna/">Bologna</a><a href="/torino/">Torino</a><a href="/firenze/">Firenze</a><a href="/osservatorio/"><span class="lg">Osservatorio</span><span class="sm">Dati</span></a></div></nav>
+<header class="topnav"><a class="logo" href="/" aria-label="ParkPulse, home"><span class="logo-p" aria-hidden="true">P</span>ParkPulse</a><nav class="nav-links" aria-label="Sezioni"><a href="/bologna/">Bologna</a><a href="/torino/">Torino</a><a href="/firenze/">Firenze</a><a href="/osservatorio/">Osservatorio</a></nav><a class="nav-dash" href="https://parcheggi-automazione.streamlit.app" data-ev="dashboard_click">Dashboard</a></header>
 <main>
 
 <section class="hero">
-  <h1>Trova parcheggio libero <span class="accent">adesso</span></h1>
-  <p class="lead">Posti liberi in tempo reale nei parcheggi di Bologna, Torino e Firenze, dai dati ufficiali.
-  Gratis, senza app e senza registrazione.</p>
-  <div class="cta-row"><button id="btn-vicino-home" class="cta" type="button">📍 Parcheggi vicino a me</button></div>
+  <h1>Trova parcheggio libero adesso</h1>
+  <p class="lead">Posti liberi in tempo reale nei 40 parcheggi in struttura di Bologna e Torino.</p>
+  <ul class="trust">
+    <li>Dati ufficiali open data</li>
+    <li id="trust-agg">Statistiche aggiornate il 02/12/2026</li>
+    <li>Gratis, senza registrazione</li>
+  </ul>
+  <form class="ricerca" role="search" action="#" autocomplete="off">
+    <label class="sr-only" for="cerca-home">Cerca un parcheggio o una città</label>
+    <input id="cerca-home" type="search" placeholder="Cerca un parcheggio o una città" enterkeyhint="go"
+      aria-controls="risultati" aria-describedby="nota-vicino">
+  </form>
+  <ul id="risultati" class="risultati" hidden></ul>
+  <div class="cta-row">
+    <button id="btn-vicino-home" class="cta" type="button">Parcheggi vicino a me</button>
+    <a class="cta sec dash" href="https://parcheggi-automazione.streamlit.app" data-ev="dashboard_click">Apri la dashboard</a>
+  </div>
   <p id="nota-vicino" class="note" aria-live="polite"></p>
 </section>
-<div class="city-cards"><a class="city-card" href="/bologna/" data-citta-card="Bologna"><span class="cc-name">Bologna</span><span class="cc-free" data-free>—</span><span class="cc-sub" data-sub>3 parcheggi monitorati</span><span class="cc-go" aria-hidden="true">›</span></a><a class="city-card" href="/torino/" data-citta-card="Torino"><span class="cc-name">Torino</span><span class="cc-free" data-free>—</span><span class="cc-sub" data-sub>37 parcheggi monitorati</span><span class="cc-go" aria-hidden="true">›</span></a><a class="city-card" href="/firenze/" data-citta-card="Firenze"><span class="cc-name">Firenze</span><span class="cc-free" data-free>—</span><span class="cc-sub" data-sub>posti liberi in tempo reale</span><span class="cc-go" aria-hidden="true">›</span></a></div>
 
-<h2>Perché usarlo prima di partire</h2>
-<div class="feature-grid">
-  <div class="feature"><b>🟢 Posti liberi veri</b><p>I numeri arrivano dai sistemi ufficiali dei parcheggi, non da stime.</p></div>
-  <div class="feature"><b>📈 «Più libero del solito»</b><p>Ti diciamo se un parcheggio è più pieno o più libero della media a quest'ora.</p></div>
-  <div class="feature"><b>🧭 Un tocco per partire</b><p>Ordina per distanza e apri la navigazione su Google Maps direttamente.</p></div>
-  <div class="feature"><b>📲 Come un'app</b><p>Dal menu del browser scegli «Aggiungi a schermata Home»: si apre in un tocco.</p></div>
-</div>
+<h2 class="h-citta">Scegli la città</h2>
+<div class="city-cards"><a class="city-card" href="/bologna/" data-citta-card="Bologna"><span class="cc-name">Bologna</span><span class="cc-free" data-free>—</span><span class="cc-sub" data-sub>3 parcheggi monitorati</span><span class="cc-go" aria-hidden="true">›</span></a><a class="city-card" href="/torino/" data-citta-card="Torino"><span class="cc-name">Torino</span><span class="cc-free" data-free>—</span><span class="cc-sub" data-sub>37 parcheggi monitorati</span><span class="cc-go" aria-hidden="true">›</span></a><a class="city-card off" href="/firenze/" data-citta-card="Firenze" data-sospesa="1"><span class="cc-name">Firenze</span><span class="cc-free" data-free>—</span><span class="cc-sub" data-sub>dati sospesi: la fonte ufficiale non si aggiorna dal 1° settembre 2026</span><span class="cc-go" aria-hidden="true">›</span></a></div>
 
-<h2>Osservatorio: quanto sono pieni i parcheggi</h2>
-<p class="lead">Classifiche, ore di punta e orari migliori di ogni parcheggio, calcolati su 16.113 rilevazioni ufficiali.</p>
-<div class="kpis"><div class="kpi"><div class="l">Bologna</div><div class="v facile">53%</div><div class="l">occupazione media nei feriali</div></div><div class="kpi"><div class="l">Torino</div><div class="v facile">46%</div><div class="l">occupazione media nei feriali</div></div></div>
-<div class="cta-row"><a class="cta sec" href="/osservatorio/">Apri l'Osservatorio →</a></div>
-
-<h2>Aggiornamento ogni mattina su Telegram</h2>
-<div class="box"><p>Alle 8:00 ricevi la situazione dei parcheggi della tua città. Nessuna registrazione.</p>
-<div class="cta-row"><a class="cta tg" href="https://t.me/parkpulse_it_bot" data-ev="telegram_click">✈️ Apri il bot Telegram</a></div></div>
-
-<h2 id="media">Per giornalisti e ricercatori</h2>
-<div class="box"><p>ParkPulse è un progetto indipendente nato nel 2026: raccoglie e analizza i dati open data dei parcheggi
-di Bologna, Torino e Firenze. Dati, classifiche e metodologia sono nell'<a href="/osservatorio/">Osservatorio</a>,
-riutilizzabili con licenza CC BY 4.0. Per interviste, analisi su misura o accesso API: <a href="mailto:info@parkpulse.it">info@parkpulse.it</a>.</p></div>
+<section class="sezione" id="media">
+<h2>Quanto sono pieni i parcheggi</h2>
+<p>Ore di punta, classifiche e orari migliori di ogni parcheggio, calcolati su 16.113 rilevazioni ufficiali.
+Dati riutilizzabili con licenza CC BY 4.0 da giornalisti e ricercatori.</p>
+<div class="kpis"><a class="kpi" href="/osservatorio/#bologna"><div class="l">Bologna</div><div class="v facile">53%</div><div class="l">occupazione media nei feriali, 8–21</div></a><a class="kpi" href="/osservatorio/#torino"><div class="l">Torino</div><div class="v facile">46%</div><div class="l">occupazione media nei feriali, 8–21</div></a></div>
+<p class="link-sezione"><a href="/osservatorio/">Apri l'Osservatorio →</a></p>
+</section>
 
 <section class="support">
-  <h2>☕ ParkPulse è gratuito, indipendente e senza pubblicità</h2>
-  <p>Raccogliamo e analizziamo i dati ufficiali tutto il giorno, tutti i giorni. Se ti ha fatto
-  risparmiare anche solo un giro dell'isolato, puoi aiutarci a coprire i costi di server e database.</p>
+  <h2>Gratuito e indipendente</h2>
+  <p>ParkPulse non ha pubblicità né registrazione. Se ti ha fatto risparmiare un giro dell'isolato,
+  un piccolo contributo copre server e database.</p>
   <div class="cta-row">
-    <a class="cta" href="https://paypal.me/parkpulse/3EUR" data-ev="donazione_click">Offrimi un caffè · 3 €</a>
+    <a class="cta" href="https://paypal.me/parkpulse/3EUR" data-ev="donazione_click">Offri un caffè · 3 €</a>
     <a class="cta sec" href="https://paypal.me/parkpulse/10EUR" data-ev="donazione_click">Sostieni con 10 €</a>
-    <a class="cta tg" href="https://t.me/parkpulse_it_bot" data-ev="telegram_click">✈️ Aggiornamenti su Telegram</a>
+    <a class="cta sec" href="https://t.me/parkpulse_it_bot" data-ev="telegram_click">Aggiornamenti su Telegram</a>
   </div>
 </section>
 
@@ -74,11 +79,12 @@ riutilizzabili con licenza CC BY 4.0. Per interviste, analisi su misura o access
   <a href="https://opendata.comune.bologna.it">Comune di Bologna</a>,
   <a href="https://opendata.5t.torino.it">5T Torino</a>,
   <a href="https://opendata.comune.fi.it">Comune di Firenze</a></p>
-  <p><a href="/osservatorio/">Osservatorio</a> · <a href="/osservatorio/#metodo">Metodologia</a> ·
-  <a href="/data/parkpulse-stats.json">Open data</a> · <a href="https://parcheggi-automazione.streamlit.app">Analisi storica e CSV</a> ·
-  <a href="https://t.me/parkpulse_it_bot" data-ev="telegram_click">Telegram</a> · <a href="mailto:info@parkpulse.it">info@parkpulse.it</a> ·
-  <a href="https://paypal.me/parkpulse/3EUR" data-ev="donazione_click">Sostieni il progetto</a></p>
+  <nav class="foot-links" aria-label="Link utili">
+  <a href="/bologna/">Parcheggi Bologna</a><a href="/torino/">Parcheggi Torino</a><a href="/firenze/">Parcheggi Firenze</a>
+  <a href="/osservatorio/">Osservatorio</a><a href="/osservatorio/#metodo">Metodologia</a><a href="/osservatorio/#dati">Open data</a>
+  <a href="https://parcheggi-automazione.streamlit.app" data-ev="dashboard_click">Dashboard e CSV</a><a href="https://t.me/parkpulse_it_bot" data-ev="telegram_click">Telegram</a>
+  <a href="mailto:info@parkpulse.it">info@parkpulse.it</a><a href="https://paypal.me/parkpulse/3EUR" data-ev="donazione_click">Sostieni il progetto</a></nav>
 </footer>
-<script src="/assets/app.js?v=2e0dd45b" defer></script>
+<script src="/assets/app.js?v=0ad8097c" defer></script>
 </body>
 </html>
