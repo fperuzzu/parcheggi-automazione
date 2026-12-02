@@ -1,0 +1,147 @@
+name: Pubblica Worker Cloudflare
+
+# Installa/aggiorna il Worker (cartella worker/) su Cloudflare, senza usare il terminale.
+# Secret richiesti (GitHub → Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_API_TOKEN   token con il modello "Edit Cloudflare Workers"
+#   CLOUDFLARE_ACCOUNT_ID  ID dell'account Cloudflare
+#   TURSO_URL, TURSO_TOKEN già presenti (passati al Worker come secret)
+#
+# 1. Prova a pubblicare con la route parkpulse.it/api/* (serve parkpulse.it su Cloudflare).
+# 2. Se il dominio non è su Cloudflare, pubblica solo su https://parkpulse.<account>.workers.dev.
+# In entrambi i casi l'indirizzo workers.dev viene aggiunto alle fonti live di assets/app.js.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-worker
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Controlla i secret
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TURSO_URL: ${{ secrets.TURSO_URL }}
+          TURSO_TOKEN: ${{ secrets.TURSO_TOKEN }}
+        run: |
+          manca=""
+          [ -n "$CF_TOKEN" ]    || manca="$manca CLOUDFLARE_API_TOKEN"
+          [ -n "$CF_ACCOUNT" ]  || manca="$manca CLOUDFLARE_ACCOUNT_ID"
+          [ -n "$TURSO_URL" ]   || manca="$manca TURSO_URL"
+          [ -n "$TURSO_TOKEN" ] || manca="$manca TURSO_TOKEN"
+          if [ -n "$manca" ]; then
+            echo "::error::Secret mancanti:$manca (GitHub → Settings → Secrets and variables → Actions)"
+            exit 1
+          fi
+
+      - name: Pubblica con il dominio parkpulse.it
+        id: dominio
+        continue-on-error: true
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: worker
+          command: deploy
+          secrets: |
+            TURSO_URL
+            TURSO_TOKEN
+        env:
+          TURSO_URL: ${{ secrets.TURSO_URL }}
+          TURSO_TOKEN: ${{ secrets.TURSO_TOKEN }}
+
+      - name: Dominio non su Cloudflare → pubblica solo su workers.dev
+        if: steps.dominio.outcome == 'failure'
+        run: |
+          python3 - <<'EOF'
+          import re
+          p = "worker/wrangler.toml"
+          s = open(p).read()
+          s = re.sub(r"(?ms)^routes = \[.*?^\]\n", "", s)
+          open(p, "w").write(s)
+          EOF
+          cat worker/wrangler.toml
+
+      - name: Pubblica su workers.dev
+        if: steps.dominio.outcome == 'failure'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: worker
+          command: deploy
+          secrets: |
+            TURSO_URL
+            TURSO_TOKEN
+        env:
+          TURSO_URL: ${{ secrets.TURSO_URL }}
+          TURSO_TOKEN: ${{ secrets.TURSO_TOKEN }}
+
+      - name: Verifica e aggiorna le fonti live del sito
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          MODO: ${{ steps.dominio.outcome == 'success' && 'dominio' || 'workers.dev' }}
+        run: |
+          sub=$(curl -s -H "Authorization: Bearer $CF_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/subdomain" \
+            | python3 -c 'import sys,json; print((json.load(sys.stdin).get("result") or {}).get("subdomain") or "")')
+          {
+            echo "## Worker Cloudflare"
+            echo "Modalità: **$MODO**"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          stato_dominio=$(curl -s -o /dev/null -w '%{http_code}' "https://parkpulse.it/api/live?citta=Torino" || true)
+          echo "- https://parkpulse.it/api/live → HTTP $stato_dominio" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$MODO" = "dominio" ] && [ "$stato_dominio" != "200" ]; then
+            echo "- ⚠️ Il Worker è installato ma parkpulse.it non passa da Cloudflare: in Cloudflare → DNS attiva la nuvola arancione sui record di parkpulse.it e in SSL/TLS scegli **Full**." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+          if [ -z "$sub" ]; then
+            echo "- ⚠️ Nessun sottodominio workers.dev sull'account: in Cloudflare → Workers & Pages sceglilo una volta, poi rilancia questo workflow." >> "$GITHUB_STEP_SUMMARY"
+            [ "$MODO" = "dominio" ] && exit 0 || exit 1
+          fi
+          url="https://parkpulse.$sub.workers.dev/api/live"
+          stato_wd=000
+          for i in 1 2 3 4 5 6; do
+            stato_wd=$(curl -s -o /dev/null -w '%{http_code}' "$url?citta=Torino" || true)
+            [ "$stato_wd" = "200" ] && break
+            sleep 10
+          done
+          echo "- $url → HTTP $stato_wd" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$stato_wd" != "200" ]; then
+            echo "- ⚠️ workers.dev non risponde ancora: il sito resta sulle fonti attuali." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          # Aggiunge l'indirizzo workers.dev alle fonti live (dopo /api/live), una sola volta
+          URL="$url" python3 - <<'EOF'
+          import os, re
+          p = "assets/app.js"
+          s = open(p).read()
+          url = os.environ["URL"]
+          if url not in s:
+              s = re.sub(r'(var LIVE_SOURCES = \[\n\s*"/api/live",\n)', r'\1    "' + url + '",\n', s, count=1)
+              open(p, "w").write(s)
+          EOF
+          git checkout -- worker/wrangler.toml
+          if ! git diff --quiet assets/app.js; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add assets/app.js
+            git commit -m "Sito: usa il Worker Cloudflare per i posti liberi in tempo reale"
+            git pull --rebase origin main
+            git push origin HEAD:main
+            echo "- ✅ Fonte live aggiunta al sito: $url" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "- ✅ Il sito usa già questa fonte." >> "$GITHUB_STEP_SUMMARY"
+          fi

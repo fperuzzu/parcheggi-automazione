@@ -2,17 +2,21 @@ name = "parkpulse"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
 
-# Raccolta dati ogni 10 minuti (affidabile, a differenza dei cron di GitHub Actions)
-[triggers]
-crons = ["*/10 * * * *"]
+# Sempre attivo anche su https://parkpulse.<account>.workers.dev (fonte di riserva del sito)
+workers_dev = true
 
 # Serve /api/live sullo stesso dominio del sito: il sito lo chiama senza configurazione.
 # Funziona solo se parkpulse.it è gestito da Cloudflare (DNS "proxied", nuvola arancione).
-# Se non lo è, commenta queste righe: il Worker resterà su https://parkpulse.<account>.workers.dev
-# e andrà aggiunto in assets/app.js (LIVE_SOURCES).
+# Le chiavi di primo livello devono stare prima delle sezioni [..], altrimenti TOML le assegna alla sezione.
+# Se il dominio non è su Cloudflare, il workflow "Pubblica Worker Cloudflare" toglie questo blocco
+# e pubblica solo su workers.dev.
 routes = [
   { pattern = "parkpulse.it/api/*", zone_name = "parkpulse.it" }
 ]
+
+# Raccolta dati ogni 10 minuti (affidabile, a differenza dei cron di GitHub Actions)
+[triggers]
+crons = ["*/10 * * * *"]
 
 [observability]
 enabled = true
