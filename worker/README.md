@@ -10,7 +10,20 @@ Fa due cose:
 
 Il piano gratuito di Cloudflare Workers basta.
 
-## Attivazione (una volta sola, circa 10 minuti)
+## Attivazione senza terminale (consigliata)
+
+1. Cloudflare → My Profile → **API Tokens** → *Create Token* → modello **Edit Cloudflare Workers**.
+   Se `parkpulse.it` è nel tuo account Cloudflare, nelle *Zone Resources* includi la zona `parkpulse.it`.
+2. Copia l'**Account ID** (home dell'account Cloudflare, colonna di destra o URL `dash.cloudflare.com/<account-id>`).
+3. GitHub → repository → Settings → Secrets and variables → **Actions** → *New repository secret*:
+   `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID`.
+4. GitHub → **Actions** → *Pubblica Worker Cloudflare* → **Run workflow**.
+
+Il workflow pubblica il Worker (con i secret Turso già presenti), prova la route su
+`parkpulse.it/api/*` e, se il dominio non è su Cloudflare, usa solo `workers.dev`. Poi aggiunge
+l'indirizzo `workers.dev` alle fonti live del sito e scrive l'esito nel riepilogo dell'esecuzione.
+
+## Attivazione da terminale (alternativa)
 
 Ti serve un account Cloudflare. Il dominio `parkpulse.it` deve essere gestito da Cloudflare,
 con il record DNS in modalità "Proxied" (nuvola arancione).
