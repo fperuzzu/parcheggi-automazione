@@ -139,8 +139,8 @@ def format_snapshot(city):
 
     lines += [
         f"",
-        f"🗺 [Posti liberi ora](https://parcheggi-automazione.streamlit.app/?citta={city.title()}) | "
-        f"[Orari migliori](https://parkpulse.it/{city}/)",
+        f"🗺 [Posti liberi ora e mappa](https://parkpulse.it/{city}/) | "
+        f"[Classifiche](https://parkpulse.it/osservatorio/)",
         f"",
         f"_Dati da API ufficiali — aggiornati ogni 15 min_",
     ]

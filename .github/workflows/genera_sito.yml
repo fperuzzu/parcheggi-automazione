@@ -31,6 +31,6 @@ jobs:
         run: |
           git config user.name "ParkPulse Bot"
           git config user.email "bot@parkpulse.it"
-          git add -A parcheggi osservatorio data sitemap.xml bologna torino firenze
+          git add -A index.html parcheggi osservatorio data sitemap.xml bologna torino firenze
           git diff --staged --quiet || git commit -m "data: aggiorna pagine parcheggi e osservatorio"
           git push

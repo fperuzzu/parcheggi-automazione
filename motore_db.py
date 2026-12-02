@@ -11,6 +11,7 @@ Uso:
 """
 
 import os
+import json
 import requests
 import xml.etree.ElementTree as ET
 import logging
@@ -121,6 +122,10 @@ def init_db(db: TursoDB) -> None:
 
 def salva_info(db: "TursoDB", infos: list) -> None:
     """infos: lista di (citta, nome, lat, lon, totali, timestamp)."""
+    for citta, nome, lat, lon, _tot, _ts in infos:
+        p = LIVE.get(citta, {}).get("parcheggi", {}).get(nome)
+        if p is not None:
+            p["lat"], p["lon"] = lat, lon
     infos = [i for i in infos if i[2] is not None and i[3] is not None]
     if not infos:
         return
@@ -146,9 +151,43 @@ def valida(citta: str, nome: str, liberi, totali) -> Optional[tuple]:
         return None
 
 
+# Snapshot dell'ultima lettura, pubblicato come live.json (fallback del sito
+# quando il Cloudflare Worker non è disponibile).
+LIVE: dict = {}
+
+
+def _registra_live(records: list) -> None:
+    for citta, nome, lib, tot, ts in records:
+        c = LIVE.setdefault(citta, {"aggiornato": ts.replace(" ", "T") + "Z", "parcheggi": {}})
+        c["parcheggi"][nome] = {"nome": nome, "liberi": lib, "totali": tot, "lat": None, "lon": None}
+
+
+def _ultimo_ts(db: "TursoDB", citta: str) -> Optional[str]:
+    try:
+        res = db.execute("SELECT MAX(timestamp) FROM storico WHERE citta = ?", [citta])
+        v = res["results"][0]["response"]["result"]["rows"][0][0]
+        return v.get("value")
+    except Exception:
+        return None
+
+
 def salva_batch(db: TursoDB, records: list) -> int:
     if not records:
         return 0
+    _registra_live(records)
+    # Se il Cloudflare Worker ha già salvato una lettura negli ultimi 8 minuti,
+    # non duplichiamo lo storico (i due sistemi possono girare insieme).
+    citta, now = records[0][0], records[0][4]
+    ultimo = _ultimo_ts(db, citta)
+    if ultimo:
+        try:
+            delta = (datetime.strptime(now, "%Y-%m-%d %H:%M:%S")
+                     - datetime.strptime(ultimo[:19], "%Y-%m-%d %H:%M:%S")).total_seconds()
+            if 0 <= delta < 8 * 60:
+                log.info("  · %s: lettura recente già presente (%s), storico non duplicato", citta, ultimo)
+                return 0
+        except ValueError:
+            pass
     db.executemany(
         "INSERT INTO storico (citta, nome, liberi, totali, timestamp) VALUES (?, ?, ?, ?, ?)",
         records
@@ -321,7 +360,7 @@ def pulisci_vecchi(db: TursoDB, giorni: int = 30) -> None:
 # ─────────────────────────────────────────────
 # ENTRY POINT
 # ─────────────────────────────────────────────
-def esegui(pulisci: bool = False, giorni_retention: int = 730) -> dict:
+def esegui(pulisci: bool = False, giorni_retention: int = 730, live_json: str = "") -> dict:
     start = time.time()
     log.info("═" * 55)
     log.info("Avvio  %s", datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
@@ -342,6 +381,14 @@ def esegui(pulisci: bool = False, giorni_retention: int = 730) -> dict:
     if pulisci:
         pulisci_vecchi(db, giorni_retention)
 
+    if live_json:
+        dati = {"aggiornato": now.replace(" ", "T") + "Z", "fonte": "github-actions",
+                "citta": {c: {"aggiornato": v["aggiornato"], "parcheggi": list(v["parcheggi"].values())}
+                          for c, v in LIVE.items()}}
+        with open(live_json, "w", encoding="utf-8") as f:
+            json.dump(dati, f, ensure_ascii=False, separators=(",", ":"))
+        log.info("live.json scritto (%d città)", len(LIVE))
+
     stats["durata_s"] = round(time.time() - start, 2)
     log.info("Done in %.2fs — BO:%d TO:%d FI:%d",
              stats["durata_s"], stats["bologna"], stats["torino"], stats["firenze"])
@@ -353,5 +400,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--pulisci",   action="store_true")
     parser.add_argument("--retention", type=int, default=730)
+    parser.add_argument("--live-json", default="", help="scrive anche lo snapshot live in questo file")
     args = parser.parse_args()
-    esegui(pulisci=args.pulisci, giorni_retention=args.retention)
+    esegui(pulisci=args.pulisci, giorni_retention=args.retention, live_json=args.live_json)

@@ -1037,6 +1037,15 @@ if _city_changed:
     st.rerun()
 
 citta_sel = st.session_state.citta_sel
+st.markdown(f"""
+<a href="https://parkpulse.it/{citta_sel.lower()}/" target="_blank" style="display:block;text-decoration:none;
+   background:rgba(255,140,0,0.08);border:1px solid rgba(255,140,0,0.35);border-radius:10px;
+   padding:0.8rem 1.1rem;margin:0.4rem 0 0.8rem 0;color:#e8e6e0;font-size:0.9rem">
+   ⚡ <b style="color:#ff8c00">Nuova versione più veloce:</b> posti liberi, mappa e «vicino a me» in un tocco su
+   <b>parkpulse.it/{citta_sel.lower()}</b> →
+   <span style="display:block;font-size:0.75rem;color:#888;margin-top:2px">Questa pagina resta per l'analisi storica e il download dei dati.</span>
+</a>
+""", unsafe_allow_html=True)
 st.markdown("<div style='border-bottom:1px solid #1a1a24;margin:0.6rem 0 1rem 0'></div>",
             unsafe_allow_html=True)
 
