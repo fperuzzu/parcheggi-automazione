@@ -318,23 +318,27 @@
 
     function vicino(auto) {
       var btn = $("#btn-vicino");
-      if (btn) btn.textContent = "📍 Cerco la tua posizione…";
+      if (btn) btn.textContent = "Cerco la tua posizione…";
       posizione().then(function (pos) {
         stato.pos = pos;
         stato.ordine = "vicino";
         $$(".seg button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.ordine === "vicino")); });
-        if (btn) btn.textContent = "📍 Ordinati per distanza";
+        if (btn) btn.textContent = "Ordinati per distanza";
         if (mappa) mappa._ppCentrata = false;
         render();
         if (!auto) track("vicino_a_me", { citta: citta });
       }).catch(function () {
-        if (btn) btn.textContent = "📍 Posizione non disponibile";
+        if (btn) btn.textContent = "Posizione non disponibile";
       });
     }
 
     // Eventi
     var cerca = $("#cerca");
-    if (cerca) cerca.addEventListener("input", function () { stato.filtro = cerca.value; render(); });
+    if (cerca) {
+      var q = new URLSearchParams(location.search).get("q");
+      if (q) { cerca.value = q; stato.filtro = q; }
+      cerca.addEventListener("input", function () { stato.filtro = cerca.value; render(); });
+    }
     $$(".seg button").forEach(function (b) {
       b.addEventListener("click", function () {
         if (b.dataset.ordine === "vicino" && !stato.pos) { vicino(false); return; }
@@ -360,7 +364,9 @@
       var c = $('[data-citta-card="' + ultima + '"]');
       if (c) c.classList.add("last");
     }
+    initRicercaHome();
     Promise.all([caricaLive(), caricaCatalogo()]).then(function (r) {
+      var recente = null;
       $$("[data-citta-card]").forEach(function (card) {
         var citta = card.getAttribute("data-citta-card");
         var d = unisci(citta, r[0], r[1], card.hasAttribute("data-sospesa"));
@@ -373,6 +379,7 @@
           elSub.textContent = "posti liberi in " + d.lista.length + " parcheggi · aggiornato " + fmtQuando(d.aggiornato) +
             (m > VECCHIO_MIN ? " (" + fmtEta(m) + ")" : "");
           if (m > VECCHIO_MIN) card.classList.add("vecchio");
+          if (!recente || d.aggiornato > recente) recente = d.aggiornato;
         } else if (d.errore && d.errore.indexOf("ferma") >= 0) {
           elFree.textContent = "—";
           elSub.textContent = "fonte ufficiale ferma: dati non disponibili";
@@ -381,10 +388,12 @@
           elSub.textContent = "parcheggi monitorati";
         }
       });
+      var t = $("#trust-agg");
+      if (t && recente) t.textContent = "Posti liberi aggiornati " + fmtQuando(recente);
     });
     var b = $("#btn-vicino-home");
     if (b) b.addEventListener("click", function () {
-      b.textContent = "📍 Cerco la tua posizione…";
+      b.textContent = "Cerco la tua posizione…";
       posizione().then(function (pos) {
         var best = null;
         Object.keys(CENTRI).forEach(function (c) {
@@ -393,13 +402,59 @@
         });
         track("vicino_a_me", { citta: best.c, da_home: true });
         if (best.d > 60) {
-          b.textContent = "📍 Sei lontano dalle città coperte";
+          b.textContent = "Sei lontano dalle città coperte";
           var nota = $("#nota-vicino");
           if (nota) nota.textContent = "La città più vicina monitorata è " + best.c + " (" + Math.round(best.d) + " km). Scegli una città qui sotto.";
           return;
         }
         location.href = "/" + best.c.toLowerCase() + "/?vicino=1";
-      }).catch(function () { b.textContent = "📍 Posizione non disponibile — scegli la città"; });
+      }).catch(function () { b.textContent = "Posizione non disponibile: scegli la città"; });
+    });
+  }
+
+  // Ricerca in home: parcheggi e città dal catalogo
+  function normalizza(s) {
+    return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  }
+  function initRicercaHome() {
+    var input = $("#cerca-home"), out = $("#risultati");
+    if (!input || !out) return;
+    var voci = null;
+    function prepara() {
+      return caricaCatalogo().then(function (cat) {
+        if (voci) return voci;
+        voci = [];
+        $$("[data-citta-card]").forEach(function (card) {
+          var c = card.getAttribute("data-citta-card");
+          voci.push({ t: c, sub: "Tutti i parcheggi", url: card.getAttribute("href"), k: normalizza(c) });
+          ((cat.citta || {})[c] || []).forEach(function (p) {
+            var nome = p.nome_leggibile || p.nome;
+            voci.push({ t: nome, sub: c + " · " + fmtNum(p.posti) + " posti",
+              url: p.slug ? "/parcheggi/" + p.slug : card.getAttribute("href") + "?q=" + encodeURIComponent(nome),
+              k: normalizza(nome + " " + c) });
+          });
+        });
+        return voci;
+      });
+    }
+    function mostra() {
+      var q = normalizza(input.value);
+      if (!q) { out.hidden = true; out.innerHTML = ""; return; }
+      prepara().then(function (v) {
+        var parole = q.split(" ");
+        var trovati = v.filter(function (x) { return parole.every(function (w) { return x.k.indexOf(w) >= 0; }); }).slice(0, 8);
+        out.innerHTML = trovati.length ? trovati.map(function (x) {
+          return '<li><a href="' + esc(x.url) + '"><b>' + esc(x.t) + "</b><span>" + esc(x.sub) + "</span></a></li>";
+        }).join("") : '<li class="vuoto">Nessun parcheggio trovato. Prova con il nome della via o della città.</li>';
+        out.hidden = false;
+      });
+    }
+    input.addEventListener("input", mostra);
+    input.addEventListener("focus", prepara);
+    input.form.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var primo = $("a", out);
+      if (primo) { track("ricerca_home", { q: input.value }); location.href = primo.href; }
     });
   }
 

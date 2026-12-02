@@ -37,6 +37,13 @@ DONAZIONE = "https://paypal.me/parkpulse"
 TELEGRAM = "https://t.me/parkpulse_it_bot"
 EMAIL = "info@parkpulse.it"
 
+ORGANIZZAZIONE = {
+    "@context": "https://schema.org", "@type": "Organization", "@id": SITE + "/#org", "name": "ParkPulse",
+    "url": SITE + "/", "logo": SITE + "/icons/icon-512.png", "email": EMAIL,
+    "description": "Progetto indipendente che pubblica i posti liberi dei parcheggi italiani dai dati open data ufficiali.",
+    "sameAs": [TELEGRAM],
+}
+
 GIORNI_FINESTRA = 120      # giorni di storico usati per le statistiche
 MIN_RILEVAZIONI = 40       # sotto questa soglia non pubblichiamo la pagina del parcheggio
 MIN_N_ORA = 2              # rilevazioni minime perché una media oraria sia mostrata
@@ -430,24 +437,22 @@ def _versione(path):
 V_CSS = _versione(os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "style.css"))
 V_JS = _versione(os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "app.js"))
 
-FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
-         '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
-         '<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">')
-
-GA = ('<script async src="https://www.googletagmanager.com/gtag/js?id=G-H5D1JNW6R1"></script>'
-      "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
-      "gtag('js',new Date());gtag('config','G-H5D1JNW6R1');</script>")
+# Google Analytics caricato dopo il "load": non rallenta il primo rendering (Core Web Vitals)
+GA = ("<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
+      "gtag('js',new Date());gtag('config','G-H5D1JNW6R1');"
+      "addEventListener('load',function(){setTimeout(function(){var s=document.createElement('script');s.async=1;"
+      "s.src='https://www.googletagmanager.com/gtag/js?id=G-H5D1JNW6R1';document.head.appendChild(s)},1500)});</script>")
 
 
 def nav(attiva=""):
-    voci = [("/bologna/", "Bologna", "Bologna"), ("/torino/", "Torino", "Torino"),
-            ("/firenze/", "Firenze", "Firenze"), ("/osservatorio/", "Osservatorio", "Dati")]
+    """Barra in alto (logo + dashboard). Su smartphone le città diventano una barra in basso, a portata di pollice."""
+    voci = [("/bologna/", "Bologna"), ("/torino/", "Torino"), ("/firenze/", "Firenze"), ("/osservatorio/", "Osservatorio")]
     corrente = ' aria-current="page"'
-    links = "".join(
-        f'<a href="{u}"{corrente if attiva == t else ""}><span class="lg">{t}</span><span class="sm">{breve}</span></a>'
-        if t != breve else f'<a href="{u}"{corrente if attiva == t else ""}>{t}</a>'
-        for u, t, breve in voci)
-    return f'<nav class="topnav"><a class="logo" href="/">🅿 ParkPulse</a><div class="nav-links">{links}</div></nav>'
+    links = "".join(f'<a href="{u}"{corrente if attiva == t else ""}>{t}</a>' for u, t in voci)
+    return (f'<header class="topnav"><a class="logo" href="/" aria-label="ParkPulse, home">'
+            f'<span class="logo-p" aria-hidden="true">P</span>ParkPulse</a>'
+            f'<nav class="nav-links" aria-label="Sezioni">{links}</nav>'
+            f'<a class="nav-dash" href="{ANALISI}" data-ev="dashboard_click">Dashboard</a></header>')
 
 
 def pagina(titolo, descrizione, canonical, corpo, jsonld=(), body_attrs="", attiva="", stretta=False, robots=""):
@@ -472,7 +477,6 @@ def pagina(titolo, descrizione, canonical, corpo, jsonld=(), body_attrs="", atti
 <link rel="icon" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
 <link rel="manifest" href="/manifest.json">
-{FONTS}
 <link rel="stylesheet" href="/assets/style.css?v={V_CSS}">
 {GA}
 {ld}
@@ -487,10 +491,11 @@ def pagina(titolo, descrizione, canonical, corpo, jsonld=(), body_attrs="", atti
   <a href="{CITTA['Bologna']['fonte_url']}">Comune di Bologna</a>,
   <a href="{CITTA['Torino']['fonte_url']}">5T Torino</a>,
   <a href="{CITTA['Firenze']['fonte_url']}">Comune di Firenze</a></p>
-  <p><a href="/osservatorio/">Osservatorio</a> · <a href="/osservatorio/#metodo">Metodologia</a> ·
-  <a href="/data/parkpulse-stats.json">Open data</a> · <a href="{ANALISI}">Analisi storica e CSV</a> ·
-  <a href="{TELEGRAM}" data-ev="telegram_click">Telegram</a> · <a href="mailto:{EMAIL}">{EMAIL}</a> ·
-  <a href="{DONAZIONE}/3EUR" data-ev="donazione_click">Sostieni il progetto</a></p>
+  <nav class="foot-links" aria-label="Link utili">
+  <a href="/bologna/">Parcheggi Bologna</a><a href="/torino/">Parcheggi Torino</a><a href="/firenze/">Parcheggi Firenze</a>
+  <a href="/osservatorio/">Osservatorio</a><a href="/osservatorio/#metodo">Metodologia</a><a href="/osservatorio/#dati">Open data</a>
+  <a href="{ANALISI}" data-ev="dashboard_click">Dashboard e CSV</a><a href="{TELEGRAM}" data-ev="telegram_click">Telegram</a>
+  <a href="mailto:{EMAIL}">{EMAIL}</a><a href="{DONAZIONE}/3EUR" data-ev="donazione_click">Sostieni il progetto</a></nav>
 </footer>
 <script src="/assets/app.js?v={V_JS}" defer></script>
 </body>
@@ -498,25 +503,16 @@ def pagina(titolo, descrizione, canonical, corpo, jsonld=(), body_attrs="", atti
 """
 
 
-def box_sostegno(contesto="", compatto=False):
-    if compatto:
-        return f"""
-<section class="support compact">
-  <p><b class="accent">Trovato posto?</b> ParkPulse è gratuito, indipendente e senza pubblicità. {contesto}Un caffè ci aiuta a pagare server e database.</p>
-  <div class="cta-row" style="margin:0">
-    <a class="cta" href="{DONAZIONE}/3EUR" data-ev="donazione_click">☕ Offri 3 €</a>
-    <a class="cta tg" href="{TELEGRAM}" data-ev="telegram_click">✈️ Telegram</a>
-  </div>
-</section>"""
+def box_sostegno(contesto=""):
     return f"""
 <section class="support">
-  <h2>☕ ParkPulse è gratuito, indipendente e senza pubblicità</h2>
-  <p>Raccogliamo e analizziamo i dati ufficiali tutto il giorno, tutti i giorni. {contesto}Se ti ha fatto
-  risparmiare anche solo un giro dell'isolato, puoi aiutarci a coprire i costi di server e database.</p>
+  <h2>Gratuito e indipendente</h2>
+  <p>ParkPulse non ha pubblicità né registrazione. {contesto}Se ti ha fatto risparmiare un giro dell'isolato,
+  un piccolo contributo copre server e database.</p>
   <div class="cta-row">
-    <a class="cta" href="{DONAZIONE}/3EUR" data-ev="donazione_click">Offrimi un caffè · 3 €</a>
+    <a class="cta" href="{DONAZIONE}/3EUR" data-ev="donazione_click">Offri un caffè · 3 €</a>
     <a class="cta sec" href="{DONAZIONE}/10EUR" data-ev="donazione_click">Sostieni con 10 €</a>
-    <a class="cta tg" href="{TELEGRAM}" data-ev="telegram_click">✈️ Aggiornamenti su Telegram</a>
+    <a class="cta sec" href="{TELEGRAM}" data-ev="telegram_click">Aggiornamenti su Telegram</a>
   </div>
 </section>"""
 
@@ -887,7 +883,6 @@ def genera_citta(c, stats, catalogo_c, oggi):
   <p class="note" style="margin-top:.4rem">Colori: <span class="facile">●</span> libero · <span class="medio">●</span> quasi pieno · <span class="difficile">●</span> pieno</p></aside>
 </div>
 <noscript><p class="avviso">Attiva JavaScript per vedere i posti liberi in tempo reale.</p></noscript>
-{box_sostegno(compatto=True)}
 {seo}
 <h2>Domande frequenti</h2>
 <div class="faq">{faq_html}</div>
@@ -907,7 +902,14 @@ Altre città: {' · '.join(f'<a href="/{CITTA[x]["slug"]}/">{x}</a>' for x in CI
     return pagina(titolo, descr, url, corpo, jsonld, attrs, attiva=c, robots="noindex,follow" if sosp else "")
 
 
-def genera_home(per_citta, catalogo, tot):
+def elenco_naturale(voci):
+    voci = list(voci)
+    return voci[0] if len(voci) == 1 else ", ".join(voci[:-1]) + " e " + voci[-1] if voci else ""
+
+
+def genera_home(per_citta, catalogo, tot, oggi):
+    attive = [c for c in CITTA if not sospesa(c, catalogo.get(c, []))] or list(CITTA)
+    n_tot = sum(len(catalogo.get(c, [])) for c in attive)
     carte = []
     for c in CITTA:
         n = len(catalogo.get(c, []))
@@ -920,56 +922,61 @@ def genera_home(per_citta, catalogo, tot):
             f'<span class="cc-name">{c}</span><span class="cc-free" data-free>—</span>'
             f'<span class="cc-sub" data-sub>{sub}</span>'
             f'<span class="cc-go" aria-hidden="true">›</span></a>')
-    oss = ""
     righe = []
     for c, lista in per_citta.items():
         if lista:
             idx = indice_citta(lista)
-            righe.append(f'<div class="kpi"><div class="l">{c}</div><div class="v {livello(idx)[0]}">{idx:.0f}%</div>'
-                         f'<div class="l">occupazione media nei feriali</div></div>')
+            righe.append(f'<a class="kpi" href="/osservatorio/#{CITTA[c]["slug"]}"><div class="l">{c}</div>'
+                         f'<div class="v {livello(idx)[0]}">{idx:.0f}%</div>'
+                         f'<div class="l">occupazione media nei feriali, 8–21</div></a>')
+    oss = ""
     if righe:
         oss = f"""
-<h2>Osservatorio: quanto sono pieni i parcheggi</h2>
-<p class="lead">Classifiche, ore di punta e orari migliori di ogni parcheggio, calcolati su {num(tot['n'])} rilevazioni ufficiali.</p>
+<section class="sezione" id="media">
+<h2>Quanto sono pieni i parcheggi</h2>
+<p>Ore di punta, classifiche e orari migliori di ogni parcheggio, calcolati su {num(tot['n'])} rilevazioni ufficiali.
+Dati riutilizzabili con licenza CC BY 4.0 da giornalisti e ricercatori.</p>
 <div class="kpis">{''.join(righe)}</div>
-<div class="cta-row"><a class="cta sec" href="/osservatorio/">Apri l'Osservatorio →</a></div>"""
+<p class="link-sezione"><a href="/osservatorio/">Apri l'Osservatorio →</a></p>
+</section>"""
 
+    citta_txt = elenco_naturale(attive)
     corpo = f"""
 <section class="hero">
-  <h1>Trova parcheggio libero <span class="accent">adesso</span></h1>
-  <p class="lead">Posti liberi in tempo reale nei parcheggi di Bologna, Torino e Firenze, dai dati ufficiali.
-  Gratis, senza app e senza registrazione.</p>
-  <div class="cta-row"><button id="btn-vicino-home" class="cta" type="button">📍 Parcheggi vicino a me</button></div>
+  <h1>Trova parcheggio libero adesso</h1>
+  <p class="lead">Posti liberi in tempo reale nei {n_tot} parcheggi in struttura di {citta_txt}.</p>
+  <ul class="trust">
+    <li>Dati ufficiali open data</li>
+    <li id="trust-agg">Statistiche aggiornate il {oggi.strftime('%d/%m/%Y')}</li>
+    <li>Gratis, senza registrazione</li>
+  </ul>
+  <form class="ricerca" role="search" action="#" autocomplete="off">
+    <label class="sr-only" for="cerca-home">Cerca un parcheggio o una città</label>
+    <input id="cerca-home" type="search" placeholder="Cerca un parcheggio o una città" enterkeyhint="go"
+      aria-controls="risultati" aria-describedby="nota-vicino">
+  </form>
+  <ul id="risultati" class="risultati" hidden></ul>
+  <div class="cta-row">
+    <button id="btn-vicino-home" class="cta" type="button">Parcheggi vicino a me</button>
+    <a class="cta sec dash" href="{ANALISI}" data-ev="dashboard_click">Apri la dashboard</a>
+  </div>
   <p id="nota-vicino" class="note" aria-live="polite"></p>
 </section>
+
+<h2 class="h-citta">Scegli la città</h2>
 <div class="city-cards">{''.join(carte)}</div>
-
-<h2>Perché usarlo prima di partire</h2>
-<div class="feature-grid">
-  <div class="feature"><b>🟢 Posti liberi veri</b><p>I numeri arrivano dai sistemi ufficiali dei parcheggi, non da stime.</p></div>
-  <div class="feature"><b>📈 «Più libero del solito»</b><p>Ti diciamo se un parcheggio è più pieno o più libero della media a quest'ora.</p></div>
-  <div class="feature"><b>🧭 Un tocco per partire</b><p>Ordina per distanza e apri la navigazione su Google Maps direttamente.</p></div>
-  <div class="feature"><b>📲 Come un'app</b><p>Dal menu del browser scegli «Aggiungi a schermata Home»: si apre in un tocco.</p></div>
-</div>
 {oss}
-
-<h2>Aggiornamento ogni mattina su Telegram</h2>
-<div class="box"><p>Alle 8:00 ricevi la situazione dei parcheggi della tua città. Nessuna registrazione.</p>
-<div class="cta-row"><a class="cta tg" href="{TELEGRAM}" data-ev="telegram_click">✈️ Apri il bot Telegram</a></div></div>
-
-<h2 id="media">Per giornalisti e ricercatori</h2>
-<div class="box"><p>ParkPulse è un progetto indipendente nato nel 2026: raccoglie e analizza i dati open data dei parcheggi
-di Bologna, Torino e Firenze. Dati, classifiche e metodologia sono nell'<a href="/osservatorio/">Osservatorio</a>,
-riutilizzabili con licenza CC BY 4.0. Per interviste, analisi su misura o accesso API: <a href="mailto:{EMAIL}">{EMAIL}</a>.</p></div>
 {box_sostegno()}
 """
-    titolo = "ParkPulse — Trova parcheggio libero in tempo reale | Bologna, Torino, Firenze"
-    descr = ("Posti liberi adesso nei parcheggi di Bologna, Torino e Firenze, da dati ufficiali. "
-             "Ordina per distanza, confronta con il solito e parti con un tocco. Gratis, senza app.")
+    titolo = f"Parcheggi liberi in tempo reale a {citta_txt} | ParkPulse"
+    descr = (f"Quanti posti liberi ci sono adesso nei {n_tot} parcheggi in struttura di {citta_txt}? "
+             "Dati ufficiali open data, ordinati per disponibilità o distanza. Gratis, senza app né registrazione.")
     jsonld = [
-        {"@context": "https://schema.org", "@type": "WebSite", "name": "ParkPulse", "url": SITE + "/", "inLanguage": "it"},
+        {"@context": "https://schema.org", "@type": "WebSite", "name": "ParkPulse", "url": SITE + "/", "inLanguage": "it",
+         "description": descr, "publisher": {"@id": SITE + "/#org"}},
+        ORGANIZZAZIONE,
         {"@context": "https://schema.org", "@type": "WebApplication", "name": "ParkPulse", "url": SITE + "/",
-         "applicationCategory": "TravelApplication", "operatingSystem": "Web",
+         "applicationCategory": "TravelApplication", "operatingSystem": "Web", "inLanguage": "it",
          "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}},
     ]
     return pagina(titolo, descr, SITE + "/", corpo, jsonld, 'data-page="home"')
@@ -1052,7 +1059,7 @@ def main():
             os.remove(os.path.join(dir_p, fn))
 
     # 2. Home e pagine città
-    scrivi(os.path.join(out, "index.html"), genera_home(per_citta, catalogo, tot))
+    scrivi(os.path.join(out, "index.html"), genera_home(per_citta, catalogo, tot, oggi))
     for c in CITTA:
         scrivi(os.path.join(out, CITTA[c]["slug"], "index.html"), genera_citta(c, per_citta[c], catalogo[c], oggi))
 
