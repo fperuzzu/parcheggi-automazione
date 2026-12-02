@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-H5D1JNW6R1"></script>
   <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-H5D1JNW6R1');</script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"ParkPulse","url":"https://parkpulse.it","description":"Trova posti auto liberi in tempo reale a Bologna, Torino e Firenze.","applicationCategory":"TravelApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"aggregateRating":{"@type":"AggregateRating","ratingValue":"4.8","reviewCount":"12"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"ParkPulse","url":"https://parkpulse.it","description":"Trova posti auto liberi in tempo reale a Bologna, Torino e Firenze.","applicationCategory":"TravelApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 
@@ -254,10 +254,10 @@
 <nav>
   <a href="https://parkpulse.it" class="logo">PP ParkPulse</a>
   <div class="nav-right">
-    <a href="https://parkpulse.it/bologna" class="nav-link">Bologna</a>
-    <a href="https://parkpulse.it/torino" class="nav-link">Torino</a>
-    <a href="https://parkpulse.it/firenze" class="nav-link">Firenze</a>
-    <a href="#media" class="nav-link">Media</a>
+    <a href="https://parkpulse.it/bologna/" class="nav-link">Bologna</a>
+    <a href="https://parkpulse.it/torino/" class="nav-link">Torino</a>
+    <a href="https://parkpulse.it/firenze/" class="nav-link">Firenze</a>
+    <a href="/osservatorio/" class="nav-link">Osservatorio</a>
     <button class="theme-toggle" id="themeToggle" title="Cambia tema">🌙</button>
     <a href="https://parcheggi-automazione.streamlit.app" class="nav-btn">Dashboard</a>
   </div>
@@ -266,15 +266,15 @@
 <section class="hero">
   <div class="live-badge"><div class="dot"></div> LIVE - AGGIORNATO ORA</div>
   <h1 class="hero-title">Trova parcheggio libero<br><span class="accent">in tempo reale.</span></h1>
-  <p class="hero-sub">ParkPulse monitora 45+ parcheggi a Bologna, Torino e Firenze. Dati ufficiali aggiornati ogni 15 minuti. Gratuito.</p>
+  <p class="hero-sub">ParkPulse monitora <span data-pp="parcheggi">45+</span> parcheggi a Bologna, Torino e Firenze. Dati ufficiali aggiornati ogni 15 minuti. Gratuito.</p>
   <div class="hero-fact">Il <strong>30% del traffico urbano</strong> e' ricerca parcheggio. ParkPulse ti dice dove c'e' posto <strong>prima di partire</strong>.</div>
   <div class="cta-wrap">
     <a href="https://parcheggi-automazione.streamlit.app" class="cta-main">Vedi i posti liberi ora &rarr;</a>
-    <a href="#come-funziona" class="cta-sec">Come funziona &darr;</a>
+    <a href="/osservatorio/" class="cta-sec">Orari migliori e classifiche &rarr;</a>
   </div>
   <div class="stats-grid">
-    <div class="stat-box"><div class="stat-num">270.000+</div><div class="stat-lbl">Misurazioni registrate</div></div>
-    <div class="stat-box"><div class="stat-num">45+</div><div class="stat-lbl">Parcheggi monitorati</div></div>
+    <div class="stat-box"><div class="stat-num"><span data-pp="misurazioni">270.000+</span></div><div class="stat-lbl">Misurazioni registrate</div></div>
+    <div class="stat-box"><div class="stat-num"><span data-pp="parcheggi">45+</span></div><div class="stat-lbl">Parcheggi monitorati</div></div>
     <div class="stat-box"><div class="stat-num">15 min</div><div class="stat-lbl">Aggiornamento</div></div>
     <div class="stat-box"><div class="stat-num">100%</div><div class="stat-lbl">Dati ufficiali</div></div>
   </div>
@@ -287,7 +287,7 @@
   <div class="prob-grid">
     <div class="prob-card"><div class="prob-num">30%</div><div class="prob-desc">del traffico urbano e' generato dalla ricerca di parcheggio</div></div>
     <div class="prob-card"><div class="prob-num">20 min</div><div class="prob-desc">persi in media ogni giorno dagli automobilisti in centro citta'</div></div>
-    <div class="prob-card"><div class="prob-num">0</div><div class="prob-desc">app italiane mostrano disponibilita' parcheggi in tempo reale gratuitamente</div></div>
+    <div class="prob-card"><div class="prob-num">0</div><div class="prob-desc">registrazioni o abbonamenti richiesti per usare ParkPulse</div></div>
   </div>
 </div>
 
@@ -296,7 +296,7 @@
   <h2>Semplice, immediato, gratuito</h2>
   <div class="steps">
     <div class="step"><div class="step-n">01 - DATI</div><h3>API ufficiali comunali</h3><p>ParkPulse si connette direttamente alle API di Bologna, Torino e Firenze ogni 15 minuti.</p></div>
-    <div class="step"><div class="step-n">02 - ANALISI</div><h3>Storico e orari migliori</h3><p>270.000+ rilevazioni mostrano quando e' piu' facile trovare posto. Informazione unica in Italia.</p></div>
+    <div class="step"><div class="step-n">02 - ANALISI</div><h3>Storico e orari migliori</h3><p><span data-pp="misurazioni">270.000+</span> rilevazioni mostrano quando e' piu' facile trovare posto. Informazione unica in Italia.</p></div>
     <div class="step"><div class="step-n">03 - NAVIGA</div><h3>Un click per partire</h3><p>Ogni parcheggio ha navigazione integrata verso Google Maps e Waze.</p></div>
   </div>
 </div>
@@ -338,19 +338,19 @@
   <div class="section-tag">Copertura</div>
   <h2>Tre citta', dati ufficiali</h2>
   <div class="city-grid">
-    <a href="https://parkpulse.it/bologna" class="city-card">
+    <a href="https://parkpulse.it/bologna/" class="city-card">
       <div class="city-letter">BO</div><div class="city-name">Bologna</div>
-      <div class="city-meta">8 parcheggi - ~3.500 posti</div>
+      <div class="city-meta"><span data-pp="bologna-n">8</span> parcheggi - <span data-pp="bologna-posti">3.500</span> posti</div>
       <div class="city-tags"><span class="cpill cpill-g">API Comune</span><span class="cpill cpill-o">Centro storico</span></div>
     </a>
-    <a href="https://parkpulse.it/torino" class="city-card">
+    <a href="https://parkpulse.it/torino/" class="city-card">
       <div class="city-letter">TO</div><div class="city-name">Torino</div>
-      <div class="city-meta">16 parcheggi - ~8.000 posti</div>
+      <div class="city-meta"><span data-pp="torino-n">16</span> parcheggi - <span data-pp="torino-posti">8.000</span> posti</div>
       <div class="city-tags"><span class="cpill cpill-g">5T Torino</span><span class="cpill cpill-o">Centro</span></div>
     </a>
-    <a href="https://parkpulse.it/firenze" class="city-card">
+    <a href="https://parkpulse.it/firenze/" class="city-card">
       <div class="city-letter">FI</div><div class="city-name">Firenze</div>
-      <div class="city-meta">13 parcheggi - ~6.800 posti</div>
+      <div class="city-meta"><span data-pp="firenze-n">13</span> parcheggi - <span data-pp="firenze-posti">6.800</span> posti</div>
       <div class="city-tags"><span class="cpill cpill-g">Firenze Parcheggi</span><span class="cpill cpill-o">UNESCO</span></div>
     </a>
   </div>
@@ -373,7 +373,7 @@
         <p>Nasce a marzo 2026 da un problema concreto: le app di parcheggio italiane mostrano dove pagare, non dove c'e' posto.</p>
         <div class="tl">
           <div class="tl-item"><div class="tl-dot"></div><div class="tl-text"><strong>Marzo 2026</strong> - Lancio del progetto indipendente</div></div>
-          <div class="tl-item"><div class="tl-dot"></div><div class="tl-text"><strong>270.000+</strong> misurazioni registrate in 3 settimane</div></div>
+          <div class="tl-item"><div class="tl-dot"></div><div class="tl-text"><strong><span data-pp="misurazioni">270.000+</span></strong> misurazioni registrate da marzo 2026</div></div>
           <div class="tl-item"><div class="tl-dot"></div><div class="tl-text"><strong>45 parcheggi</strong> monitorati in 3 citta' italiane</div></div>
           <div class="tl-item"><div class="tl-dot"></div><div class="tl-text"><strong>Obiettivo</strong>: ridurre traffico da ricerca parcheggio</div></div>
         </div>
@@ -398,11 +398,12 @@
   <div class="footer-inner">
     <div class="footer-logo">PP ParkPulse</div>
     <div class="footer-links">
-      <a href="https://parkpulse.it/bologna">Bologna</a>
-      <a href="https://parkpulse.it/torino">Torino</a>
-      <a href="https://parkpulse.it/firenze">Firenze</a>
+      <a href="https://parkpulse.it/bologna/">Bologna</a>
+      <a href="https://parkpulse.it/torino/">Torino</a>
+      <a href="https://parkpulse.it/firenze/">Firenze</a>
       <a href="https://t.me/parkpulse_it_bot">Telegram</a>
       <a href="mailto:info@parkpulse.it">info@parkpulse.it</a>
+      <a href="/osservatorio/">Osservatorio</a>
       <a href="https://paypal.me/parkpulse/3EUR">Sostieni</a>
     </div>
     <div class="footer-copy">2026 ParkPulse - Dati da API ufficiali comunali</div>

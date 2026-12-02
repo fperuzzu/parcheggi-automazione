@@ -1,0 +1,36 @@
+name: Genera pagine e Osservatorio
+
+on:
+  schedule:
+    - cron: '23 3 * * *'   # una volta al giorno, ~04:23 ora italiana
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  genera:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Genera pagine parcheggi, osservatorio, open data e sitemap
+        env:
+          TURSO_URL:   ${{ secrets.TURSO_URL }}
+          TURSO_TOKEN: ${{ secrets.TURSO_TOKEN }}
+        run: python genera_sito.py
+
+      - name: Commit
+        run: |
+          git config user.name "ParkPulse Bot"
+          git config user.email "bot@parkpulse.it"
+          git add -A parcheggi osservatorio data sitemap.xml bologna torino firenze
+          git diff --staged --quiet || git commit -m "data: aggiorna pagine parcheggi e osservatorio"
+          git push

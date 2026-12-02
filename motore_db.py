@@ -7,7 +7,7 @@ Variabili d'ambiente richieste:
 
 Uso:
   python motore_db.py
-  python motore_db.py --pulisci --retention 30
+  python motore_db.py --pulisci --retention 730
 """
 
 import os
@@ -16,7 +16,7 @@ import xml.etree.ElementTree as ET
 import logging
 import time
 import argparse
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 
 # ─────────────────────────────────────────────
@@ -104,6 +104,34 @@ def init_db(db: TursoDB) -> None:
         CREATE INDEX IF NOT EXISTS idx_storico_citta_ts
         ON storico (citta, timestamp)
     """)
+    # Anagrafica parcheggi (coordinate + capacità) — usata dalla dashboard
+    # quando le API live non rispondono e dal generatore delle pagine SEO.
+    db.execute("""
+        CREATE TABLE IF NOT EXISTS parcheggi_info (
+            citta  TEXT NOT NULL,
+            nome   TEXT NOT NULL,
+            lat    REAL,
+            lon    REAL,
+            totali INTEGER,
+            aggiornato TEXT,
+            PRIMARY KEY (citta, nome)
+        )
+    """)
+
+
+def salva_info(db: "TursoDB", infos: list) -> None:
+    """infos: lista di (citta, nome, lat, lon, totali, timestamp)."""
+    infos = [i for i in infos if i[2] is not None and i[3] is not None]
+    if not infos:
+        return
+    try:
+        db.executemany(
+            "INSERT OR REPLACE INTO parcheggi_info (citta, nome, lat, lon, totali, aggiornato) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            infos,
+        )
+    except Exception as e:  # l'anagrafica non deve mai bloccare lo storico
+        log.warning("  ⚠ parcheggi_info non aggiornata: %s", e)
 
 
 def valida(citta: str, nome: str, liberi, totali) -> Optional[tuple]:
@@ -166,14 +194,17 @@ def aggiorna_bologna(db: TursoDB, now: str) -> int:
     if not data:
         log.error("✗ Bologna: nessun dato"); return 0
 
-    records = []
+    records, infos = [], []
     for rec in data.get("results", []):
         nome = rec.get("parcheggio")
         v = valida("Bologna", nome, rec.get("posti_liberi"), rec.get("posti_totali"))
         if nome and v:
             records.append(("Bologna", nome, v[0], v[1], now))
+            coord = rec.get("coordinate") or {}
+            infos.append(("Bologna", nome, coord.get("lat"), coord.get("lon"), v[1], now))
 
     n = salva_batch(db, records)
+    salva_info(db, infos)
     log.info("✓ Bologna: %d salvati", n)
     return n
 
@@ -196,7 +227,7 @@ def aggiorna_torino(db: TursoDB, now: str) -> int:
     except ET.ParseError as e:
         log.error("✗ Torino: XML non valido — %s", e); return 0
 
-    records = []
+    records, infos = [], []
     for pk in root.iter(f"{NS}PK_data"):
         a = pk.attrib
         def gv(*keys):
@@ -212,8 +243,14 @@ def aggiorna_torino(db: TursoDB, now: str) -> int:
         v = valida("Torino", nome, liberi, totali)
         if v:
             records.append(("Torino", nome, v[0], v[1], now))
+            try:
+                lat, lon = float(gv("lat", "Lat")), float(gv("lng", "Lng"))
+            except (TypeError, ValueError):
+                lat = lon = None
+            infos.append(("Torino", nome, lat, lon, v[1], now))
 
     n = salva_batch(db, records)
+    salva_info(db, infos)
     log.info("✓ Torino: %d salvati", n)
     return n
 
@@ -221,9 +258,12 @@ def aggiorna_torino(db: TursoDB, now: str) -> int:
 # ─────────────────────────────────────────────
 # FIRENZE
 # ─────────────────────────────────────────────
+# Capacità note (l'API di Firenze non fornisce i totali). Match parziale sul nome.
+# Se un parcheggio non è in elenco NON inventiamo la capacità: lo saltiamo,
+# altrimenti l'occupazione risulterebbe falsamente 0%.
 FIRENZE_CAPACITA = {
     "Parterre": 630, "Palazzo": 480, "Oltrarno": 392, "Fortezza": 650,
-    "Stazione": 600, "Careggi": 900, "Beccaria": 800, "Alberti": 540,
+    "Santa Maria Novella": 600, "Careggi": 900, "Beccaria": 800, "Alberti": 540,
     "San Lorenzo": 165, "Ambrogio": 398, "Porta al Prato": 490, "Pieraccini": 800,
 }
 
@@ -237,20 +277,31 @@ def aggiorna_firenze(db: TursoDB, now: str) -> int:
         log.error("✗ Firenze: nessun dato"); return 0
 
     raw_list = data if isinstance(data, list) else data.get("features", [])
-    records  = []
+    records, infos = [], []
     for feat in raw_list:
         try:
             props  = feat.get("properties", feat) if isinstance(feat, dict) else {}
             nome   = props.get("Name") or props.get("name")
             liberi = props.get("FreeSpot") or props.get("free_spot")
             if not nome or liberi is None: continue
-            totali = next((c for k, c in FIRENZE_CAPACITA.items() if k.lower() in nome.lower()), max(int(liberi), 1))
+            totali = next((c for k, c in FIRENZE_CAPACITA.items() if k.lower() in nome.lower()), None)
+            if totali is None:
+                log.info("  · Firenze › %s: capacità sconosciuta, saltato", nome)
+                continue
             v = valida("Firenze", nome, liberi, totali)
-            if v: records.append(("Firenze", nome, v[0], v[1], now))
+            if v:
+                records.append(("Firenze", nome, v[0], v[1], now))
+                try:
+                    lat = float(props.get("Latitude") or props.get("latitude"))
+                    lon = float(props.get("Longitude") or props.get("longitude"))
+                except (TypeError, ValueError):
+                    lat = lon = None
+                infos.append(("Firenze", nome, lat, lon, v[1], now))
         except (AttributeError, KeyError, ValueError):
             continue
 
     n = salva_batch(db, records)
+    salva_info(db, infos)
     log.info("✓ Firenze: %d salvati su %d record", n, len(raw_list))
     return n
 
@@ -270,14 +321,16 @@ def pulisci_vecchi(db: TursoDB, giorni: int = 30) -> None:
 # ─────────────────────────────────────────────
 # ENTRY POINT
 # ─────────────────────────────────────────────
-def esegui(pulisci: bool = False, giorni_retention: int = 30) -> dict:
+def esegui(pulisci: bool = False, giorni_retention: int = 730) -> dict:
     start = time.time()
     log.info("═" * 55)
     log.info("Avvio  %s", datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
 
     db  = TursoDB(TURSO_URL, TURSO_TOKEN)
     init_db(db)
-    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    # Timestamp sempre in UTC (i runner GitHub sono in UTC): la conversione
+    # in ora italiana avviene in lettura (dashboard e generatore pagine).
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
 
     stats = {
         "timestamp": now,
@@ -299,6 +352,6 @@ def esegui(pulisci: bool = False, giorni_retention: int = 30) -> dict:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--pulisci",   action="store_true")
-    parser.add_argument("--retention", type=int, default=30)
+    parser.add_argument("--retention", type=int, default=730)
     args = parser.parse_args()
     esegui(pulisci=args.pulisci, giorni_retention=args.retention)

@@ -20,6 +20,7 @@ import json
 import requests
 import xml.etree.ElementTree as ET
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 BASE_URL   = f"https://api.telegram.org/bot{BOT_TOKEN}"
@@ -80,17 +81,19 @@ def fetch_firenze():
         url = "https://datastore.comune.fi.it/od/ParkFreeSpot.json"
         r = requests.get(url, timeout=10)
         data = r.json()
+        # Stesse capienze di motore_db.py / streamlit_app.py
         TOTALI = {
-            "Parterre": 630, "Oltrarno": 339, "Fortezza": 700,
-            "Stazione": 480, "Beccaria": 287, "Alberti": 546,
-            "Rosselli": 374, "Michelangelo": 480, "Piazzale": 480,
-            "Consiglio": 750, "Novoli": 1000, "Careggi": 400, "Monna": 500,
+            "Parterre": 630, "Palazzo": 480, "Oltrarno": 392, "Fortezza": 650,
+            "Santa Maria Novella": 600, "Careggi": 900, "Beccaria": 800, "Alberti": 540,
+            "San Lorenzo": 165, "Ambrogio": 398, "Porta al Prato": 490, "Pieraccini": 800,
         }
         parcheggi = []
         for p in data:
             nome = p.get("Name", "—")
             lib  = int(p.get("FreeSpot") or 0)
-            tot  = next((v for k, v in TOTALI.items() if k.lower() in nome.lower()), 500)
+            tot  = next((v for k, v in TOTALI.items() if k.lower() in nome.lower()), None)
+            if tot is None or lib > tot:
+                continue  # capienza sconosciuta: non inventiamo l'occupazione
             occ  = int((tot - lib) / tot * 100) if tot > 0 else 0
             parcheggi.append((nome, lib, tot, occ))
         return parcheggi
@@ -115,7 +118,7 @@ def format_snapshot(city):
     tot_lib = sum(p[1] for p in parcheggi)
     tot_tot = sum(p[2] for p in parcheggi)
     pct_glob = int((tot_tot - tot_lib) / tot_tot * 100) if tot_tot > 0 else 0
-    ora = datetime.now().strftime("%H:%M")
+    ora = datetime.now(ZoneInfo("Europe/Rome")).strftime("%H:%M")
 
     status = "🟢" if pct_glob < 60 else "🟡" if pct_glob < 85 else "🔴"
 
@@ -136,9 +139,10 @@ def format_snapshot(city):
 
     lines += [
         f"",
-        f"🗺 [Apri Dashboard](https://parkpulse.it) | [Naviga con Maps](https://maps.google.com/?q={city}+parcheggi)",
+        f"🗺 [Posti liberi ora](https://parcheggi-automazione.streamlit.app/?citta={city.title()}) | "
+        f"[Orari migliori](https://parkpulse.it/{city}/)",
         f"",
-        f"_Dati da API ufficiali — aggiornati ogni 30 min_",
+        f"_Dati da API ufficiali — aggiornati ogni 15 min_",
     ]
     return "\n".join(lines)
 
@@ -162,7 +166,8 @@ def send_welcome(chat_id):
         "🔺 /torino — Parcheggi Torino\n"
         "🌸 /firenze — Parcheggi Firenze\n"
         "🔔 /iscrivi — Aggiornamento ogni mattina alle 8:00\n"
-        "🔕 /disiscrivi — Disattiva aggiornamenti\n\n"
+        "🔕 /disiscrivi — Disattiva aggiornamenti\n"
+        "☕ /sostieni — Aiuta ParkPulse a restare gratuito\n\n"
         "🌐 [parkpulse\\.it](https://parkpulse.it)"
     )
     send_message(chat_id, text, parse_mode="MarkdownV2")
@@ -213,6 +218,9 @@ def handle_update(update):
             save_subscribers(subs)
         send_message(chat_id, "🔕 Aggiornamenti disattivati. Usa /iscrivi per riattivarli.")
 
+    elif text.startswith("/sostieni") or text.startswith("/dona"):
+        send_message(chat_id, MSG_SOSTEGNO)
+
     else:
         send_message(chat_id,
             "Non capisco 😅 Usa /bologna, /torino o /firenze per vedere i parcheggi.\n"
@@ -220,6 +228,13 @@ def handle_update(update):
         )
 
 # ─── Broadcast mattutino (chiamato da GitHub Actions) ───
+
+MSG_SOSTEGNO = (
+    "☕ *ParkPulse è gratuito, indipendente e senza pubblicità.*\n"
+    "Se ti fa risparmiare tempo, puoi aiutarci a coprire server e database: "
+    "[offrici un caffè](https://paypal.me/parkpulse/3EUR) 🙏\n"
+    "📊 Orari migliori e classifiche: [Osservatorio](https://parkpulse.it/osservatorio/)"
+)
 
 def broadcast_morning():
     """Invia snapshot mattutino a tutti gli iscritti attivi."""
@@ -234,7 +249,11 @@ def broadcast_morning():
         chat_id = info.get("chat_id") or int(key)
         if city not in cache:
             cache[city] = format_snapshot(city)
-        send_message(int(chat_id), "☀️ *Buongiorno da ParkPulse!*\n\n" + cache[city])
+        testo = "☀️ *Buongiorno da ParkPulse!*\n\n" + cache[city]
+        # Una volta a settimana (lunedì) un promemoria gentile per sostenere il progetto
+        if datetime.now(ZoneInfo("Europe/Rome")).weekday() == 0:
+            testo += "\n\n" + MSG_SOSTEGNO
+        send_message(int(chat_id), testo)
         sent += 1
     print(f"Broadcast inviato a {sent} iscritti")
 
