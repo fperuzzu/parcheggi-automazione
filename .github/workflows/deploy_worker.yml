@@ -108,7 +108,19 @@ jobs:
                           chiama("DELETE", f"/accounts/{acc}/workers/scripts/parkpulse-prova?force=true")
                       else:
                           err = "; ".join(f"{x.get('code')} {x.get('message')}" for x in up.get("errors", []))
-                          print("Risposta Cloudflare alla prova di scrittura:", err)
+                          print("Risposta Cloudflare alla prova di scrittura:", json.dumps(up)[:600])
+                          # Diagnostica: permessi effettivi del token e stato di Workers sull'account
+                          tid = (v.get("result") or {}).get("id")
+                          info_tok = get(f"/user/tokens/{tid}") if tid else {}
+                          if info_tok.get("success"):
+                              perms = sorted({g.get("name") for pol in info_tok["result"].get("policies", [])
+                                              for g in pol.get("permission_groups", [])})
+                              righe.append("Permessi del token: " + ", ".join(perms))
+                          else:
+                              print("Dettaglio token non leggibile:", json.dumps(info_tok)[:300])
+                          for path in (f"/accounts/{acc}/workers/subdomain", f"/accounts/{acc}/workers/account-settings",
+                                       f"/accounts/{acc}/workers/scripts/parkpulse/deployments"):
+                              print(path.replace(acc, "<account>"), "→", json.dumps(get(path))[:300])
                           problemi.append("Il token può leggere ma non pubblicare Worker (" + err + "). Ricrealo con il modello "
                                           "«Edit Cloudflare Workers» (permesso Account → Workers Scripts → Edit) sul tuo account.")
                   z = get("/zones?name=parkpulse.it")
