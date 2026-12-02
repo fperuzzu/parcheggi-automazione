@@ -947,7 +947,7 @@ aggiornate il {oggi.strftime('%d/%m/%Y')}. Fonte: <a href="{CITTA[c]['fonte_url'
   <h1>{'Parcheggi a ' + c if sosp else 'Parcheggi liberi a ' + c}</h1>
   <p id="stato" class="stato" aria-live="polite"><span class="dot off"></span>{'Dati in tempo reale sospesi' if sosp else 'Carico i dati in tempo reale…'}</p>
 </div>
-<div id="sommario" class="sommario"></div>
+{'<div id="sommario" class="sommario"></div>' if sosp else '<div id="sommario" class="sommario">' + ''.join(f'<div class="stat"><div class="v">—</div><div class="l">{x}</div></div>' for x in ('posti liberi', 'occupazione', 'parcheggi')) + '<p class="sommario-nota neutra">Confronto con il solito in caricamento…</p></div>'}
 {avviso_ferma}
 <p id="avviso" class="avviso" hidden></p>
 {'' if sosp else toolbar}

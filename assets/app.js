@@ -245,8 +245,9 @@
           '<div class="stat"><div class="v">' + d.lista.length +
           (d.attesi > d.lista.length ? '<small> su ' + d.attesi + "</small>" : "") +
           '</div><div class="l">' + (d.attesi > d.lista.length ? "parcheggi con dati adesso" : "parcheggi") + "</div></div>" +
-          (piuLiberi ? '<p class="sommario-nota">' + piuLiberi + (piuLiberi === 1 ? " parcheggio è più libero" : " parcheggi sono più liberi") +
-            " del solito a quest'ora</p>" : "");
+          '<p class="sommario-nota' + (piuLiberi ? "" : " neutra") + '">' + (piuLiberi
+            ? piuLiberi + (piuLiberi === 1 ? " parcheggio è più libero" : " parcheggi sono più liberi") + " del solito a quest'ora"
+            : "Disponibilità in linea con il solito a quest'ora") + "</p>";
       } else if (d.sospesa) {
         elStato.innerHTML = '<span class="dot off"></span>Dati in tempo reale sospesi';
         elAvviso.hidden = true;   // l'avviso dettagliato è già nella pagina
