@@ -1,428 +1,80 @@
 <!DOCTYPE html>
-<html lang="it" data-theme="light">
+<html lang="it">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ParkPulse - Trova Parcheggio Libero in Tempo Reale | Bologna, Torino, Firenze</title>
-  <meta name="description" content="Trova posti auto liberi in tempo reale a Bologna, Torino e Firenze. 270.000+ misurazioni registrate. Dati ufficiali ogni 15 minuti. Gratuito.">
-  <meta property="og:title" content="ParkPulse - Parcheggi in Tempo Reale">
-  <meta property="og:description" content="270.000+ misurazioni. 45 parcheggi. 3 citta'. Gratuito.">
-  <meta property="og:url" content="https://parkpulse.it/">
-  <meta property="og:type" content="website">
-  <meta name="theme-color" content="#ff8c00">
-  <link rel="manifest" href="manifest.json">
-  <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-H5D1JNW6R1"></script>
-  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-H5D1JNW6R1');</script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"ParkPulse","url":"https://parkpulse.it","description":"Trova posti auto liberi in tempo reale a Bologna, Torino e Firenze.","applicationCategory":"TravelApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"aggregateRating":{"@type":"AggregateRating","ratingValue":"4.8","reviewCount":"12"}}</script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-
-  <style>
-    :root, [data-theme="light"] {
-      --orange: #e07800;
-      --orange-bright: #ff8c00;
-      --orange-bg: rgba(224,120,0,0.08);
-      --orange-border: rgba(224,120,0,0.2);
-      --bg: #ffffff;
-      --bg2: #f7f7f9;
-      --bg3: #efeff3;
-      --border: #e4e4ec;
-      --text: #111118;
-      --sub: #6b6b80;
-      --muted: #9999aa;
-      --green: #0a9e6e;
-      --green-bg: rgba(10,158,110,0.08);
-      --green-border: rgba(10,158,110,0.2);
-      --shadow: 0 2px 20px rgba(0,0,0,0.08);
-      --shadow-lg: 0 8px 40px rgba(0,0,0,0.12);
-      --nav-bg: rgba(255,255,255,0.92);
-    }
-    [data-theme="dark"] {
-      --orange: #ff8c00;
-      --orange-bright: #ffaa33;
-      --orange-bg: rgba(255,140,0,0.1);
-      --orange-border: rgba(255,140,0,0.25);
-      --bg: #09090f;
-      --bg2: #0f0f1c;
-      --bg3: #15152a;
-      --border: #22223a;
-      --text: #ffffff;
-      --sub: #c0c0d8;
-      --muted: #9090b8;
-      --green: #00e89a;
-      --green-bg: rgba(0,232,154,0.1);
-      --green-border: rgba(0,232,154,0.25);
-      --shadow: 0 2px 20px rgba(0,0,0,0.4);
-      --shadow-lg: 0 8px 40px rgba(0,0,0,0.5);
-      --nav-bg: rgba(9,9,15,0.95);
-    }
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
-    body {
-      background: var(--bg); color: var(--text);
-      font-family: 'Inter', sans-serif;
-      overflow-x: hidden; max-width: 100vw;
-      transition: background 0.3s, color 0.3s;
-    }
-    nav {
-      position: fixed; top: 0; left: 0; right: 0; z-index: 200;
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 0 2rem; height: 60px;
-      background: var(--nav-bg); backdrop-filter: blur(16px);
-      border-bottom: 1px solid var(--border);
-      transition: background 0.3s, border-color 0.3s;
-    }
-    .logo { font-family: 'DM Mono', monospace; font-size: 0.95rem; color: var(--orange); text-decoration: none; font-weight: 500; letter-spacing: 0.04em; }
-    .nav-right { display: flex; align-items: center; gap: 0.25rem; }
-    .nav-link { color: var(--sub); text-decoration: none; font-size: 0.82rem; padding: 6px 12px; border-radius: 6px; font-weight: 500; transition: color 0.2s; }
-    .nav-link:hover { color: var(--text); }
-    .nav-btn { background: var(--orange); color: #fff; font-size: 0.82rem; font-weight: 700; padding: 8px 18px; border-radius: 6px; text-decoration: none; letter-spacing: 0.02em; transition: background 0.2s, transform 0.15s; }
-    [data-theme="light"] .nav-btn { color: #fff; }
-    .nav-btn:hover { background: var(--orange-bright); transform: translateY(-1px); }
-    .theme-toggle {
-      background: var(--bg3); border: 1px solid var(--border);
-      color: var(--text); cursor: pointer;
-      width: 34px; height: 34px; border-radius: 8px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 1rem; transition: background 0.2s, border-color 0.2s;
-      margin-right: 4px;
-    }
-    .theme-toggle:hover { background: var(--bg2); }
-    .hero {
-      min-height: 100vh; display: flex; flex-direction: column;
-      align-items: center; justify-content: center;
-      text-align: center; padding: 100px 1.5rem 4rem;
-      position: relative; overflow: hidden;
-    }
-    [data-theme="light"] .hero::before {
-      content: ''; position: absolute; inset: 0;
-      background: radial-gradient(ellipse 100% 60% at 50% -10%, rgba(224,120,0,0.06) 0%, transparent 65%);
-      pointer-events: none;
-    }
-    [data-theme="dark"] .hero::before {
-      content: ''; position: absolute; inset: 0;
-      background: radial-gradient(ellipse 100% 60% at 50% -10%, rgba(255,140,0,0.1) 0%, transparent 65%);
-      pointer-events: none;
-    }
-    .live-badge { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--orange-border); background: var(--orange-bg); color: var(--orange); padding: 5px 14px; border-radius: 100px; font-family: 'DM Mono', monospace; font-size: 0.68rem; letter-spacing: 0.12em; margin-bottom: 2rem; }
-    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--orange); animation: blink 1.8s ease-in-out infinite; }
-    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
-    .hero-title { font-size: clamp(2rem, 5vw, 4rem); font-weight: 800; line-height: 1.1; letter-spacing: -0.025em; max-width: 700px; width: 100%; padding: 0 0.5rem; }
-    .hero-title .accent { color: var(--orange); }
-    .hero-sub { font-size: clamp(0.95rem, 2vw, 1.15rem); color: var(--sub); max-width: 480px; margin: 1.5rem auto 0; line-height: 1.7; padding: 0 0.5rem; }
-    .hero-fact { display: inline-block; margin: 1.25rem auto 0; padding: 10px 18px; background: var(--orange-bg); border: 1px solid var(--orange-border); border-radius: 6px; font-size: 0.82rem; color: var(--sub); max-width: 480px; line-height: 1.5; }
-    .hero-fact strong { color: var(--orange); }
-    .cta-wrap { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; margin-top: 2.5rem; }
-    .cta-main { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--orange); color: #fff; font-weight: 700; font-size: 1rem; padding: 15px 36px; border-radius: 8px; text-decoration: none; width: 100%; max-width: 320px; box-shadow: 0 4px 20px rgba(224,120,0,0.3); transition: background 0.2s, box-shadow 0.2s, transform 0.15s; }
-    .cta-main:hover { background: var(--orange-bright); transform: translateY(-2px); box-shadow: 0 8px 30px rgba(224,120,0,0.4); }
-    .cta-sec { color: var(--muted); font-size: 0.8rem; text-decoration: none; transition: color 0.2s; }
-    .cta-sec:hover { color: var(--sub); }
-    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; margin-top: 3rem; width: 100%; max-width: 560px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--border); box-shadow: var(--shadow); }
-    .stat-box { background: var(--bg2); padding: 1.25rem 1rem; text-align: center; }
-    .stat-num { font-family: 'DM Mono', monospace; font-size: 1.5rem; color: var(--orange); font-weight: 500; }
-    .stat-lbl { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; margin-top: 4px; }
-    .problema { padding: 5rem 1.5rem; max-width: 900px; margin: 0 auto; text-align: center; }
-    .problema .tag { font-family: 'DM Mono', monospace; font-size: 0.68rem; color: var(--orange); letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 0.75rem; }
-    .problema h2 { font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 800; letter-spacing: -0.02em; margin-bottom: 0.75rem; }
-    .problema p { color: var(--sub); font-size: 0.95rem; max-width: 500px; margin: 0 auto 3rem; line-height: 1.7; }
-    .prob-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
-    .prob-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 1.5rem 1rem; box-shadow: var(--shadow); }
-    .prob-num { font-family: 'DM Mono', monospace; font-size: 1.8rem; color: var(--orange); font-weight: 500; margin-bottom: 6px; }
-    .prob-desc { font-size: 0.78rem; color: var(--sub); line-height: 1.5; }
-    .come-funziona { padding: 5rem 1.5rem; max-width: 900px; margin: 0 auto; }
-    .section-tag { font-family: 'DM Mono', monospace; font-size: 0.68rem; color: var(--orange); letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 0.75rem; }
-    .come-funziona h2 { font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 800; letter-spacing: -0.02em; margin-bottom: 2.5rem; }
-    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
-    .step { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 1.5rem; box-shadow: var(--shadow); }
-    .step-n { font-family: 'DM Mono', monospace; font-size: 0.65rem; color: var(--orange); letter-spacing: 0.1em; margin-bottom: 0.75rem; }
-    .step h3 { font-size: 0.95rem; font-weight: 700; margin-bottom: 0.5rem; }
-    .step p { font-size: 0.8rem; color: var(--sub); line-height: 1.6; }
-    .mockup-section { padding: 5rem 1.5rem; max-width: 900px; margin: 0 auto; }
-    .mockup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: center; }
-    .mockup-text .tag { font-family: 'DM Mono', monospace; font-size: 0.68rem; color: var(--orange); letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 0.75rem; }
-    .mockup-text h2 { font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 800; letter-spacing: -0.02em; margin-bottom: 1rem; }
-    .mockup-text p { color: var(--sub); font-size: 0.9rem; line-height: 1.7; }
-    .feat-list { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 1.25rem; }
-    .feat-item { display: flex; align-items: flex-start; gap: 10px; font-size: 0.83rem; color: var(--sub); line-height: 1.5; }
-    .feat-check { width: 18px; height: 18px; border-radius: 50%; background: var(--green-bg); border: 1px solid var(--green-border); display: flex; align-items: center; justify-content: center; font-size: 0.6rem; flex-shrink: 0; color: var(--green); margin-top: 1px; font-weight: 700; }
-    .phone { width: 210px; background: var(--bg3); border: 1.5px solid var(--border); border-radius: 28px; padding: 14px 10px; box-shadow: var(--shadow-lg); margin: 0 auto; }
-    .phone-notch { width: 50px; height: 5px; background: var(--border); border-radius: 3px; margin: 0 auto 10px; }
-    .phone-screen { background: var(--bg2); border-radius: 16px; padding: 12px; }
-    .ph-header { font-family: 'DM Mono', monospace; font-size: 0.55rem; color: var(--orange); letter-spacing: 0.1em; margin-bottom: 8px; }
-    .ph-city { font-size: 0.7rem; font-weight: 700; margin-bottom: 6px; }
-    .ph-kpi { background: var(--bg); border-radius: 6px; padding: 7px 8px; margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--border); }
-    .ph-num { font-family: 'DM Mono', monospace; font-size: 1rem; color: var(--orange); }
-    .ph-lbl { font-size: 0.55rem; color: var(--muted); text-transform: uppercase; }
-    .ph-bar-wrap { margin-top: 8px; }
-    .ph-row { margin-bottom: 5px; }
-    .ph-row-label { font-size: 0.55rem; color: var(--sub); display: flex; justify-content: space-between; margin-bottom: 2px; }
-    .ph-bar { height: 4px; border-radius: 2px; background: var(--border); overflow: hidden; }
-    .ph-fill { height: 100%; border-radius: 2px; }
-    .fill-g { background: #0a9e6e; width: 46%; }
-    .fill-y { background: #e07800; width: 75%; }
-    .fill-r { background: #c0392b; width: 94%; }
-    .ph-cta { margin-top: 10px; background: var(--orange); color: #fff; text-align: center; padding: 7px; border-radius: 6px; font-size: 0.6rem; font-weight: 700; }
-    .cities { padding: 5rem 1.5rem; max-width: 900px; margin: 0 auto; }
-    .cities h2 { font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 800; letter-spacing: -0.02em; margin-bottom: 2rem; }
-    .city-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
-    .city-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 1.5rem 1.25rem; text-decoration: none; color: var(--text); transition: border-color 0.2s, transform 0.15s, box-shadow 0.2s; display: block; box-shadow: var(--shadow); }
-    .city-card:hover { border-color: var(--orange-border); transform: translateY(-3px); box-shadow: var(--shadow-lg); }
-    .city-letter { font-family: 'DM Mono', monospace; font-size: 1.5rem; color: var(--orange); font-weight: 500; margin-bottom: 0.75rem; opacity: 0.7; }
-    .city-name { font-size: 1.1rem; font-weight: 700; margin-bottom: 4px; }
-    .city-meta { font-size: 0.73rem; color: var(--muted); margin-bottom: 1rem; }
-    .city-tags { display: flex; gap: 5px; flex-wrap: wrap; }
-    .cpill { font-family: 'DM Mono', monospace; font-size: 0.58rem; padding: 3px 9px; border-radius: 100px; letter-spacing: 0.05em; }
-    .cpill-g { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
-    .cpill-o { background: var(--orange-bg); color: var(--orange); border: 1px solid var(--orange-border); }
-    .tg-section { padding: 3rem 1.5rem 5rem; max-width: 900px; margin: 0 auto; }
-    .tg-box { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 2.5rem 2rem; text-align: center; box-shadow: var(--shadow); }
-    .tg-box h2 { font-size: clamp(1.2rem, 3vw, 1.6rem); font-weight: 800; letter-spacing: -0.02em; margin-bottom: 0.75rem; }
-    .tg-box p { color: var(--sub); font-size: 0.9rem; max-width: 400px; margin: 0 auto 2rem; line-height: 1.7; }
-    .tg-btn { display: inline-flex; align-items: center; gap: 8px; background: #229ED9; color: #fff; font-weight: 700; font-size: 0.95rem; padding: 13px 30px; border-radius: 8px; text-decoration: none; transition: background 0.2s, transform 0.15s; }
-    .tg-btn:hover { background: #1a8abf; transform: translateY(-1px); }
-    .media-section { padding: 3rem 1.5rem 5rem; max-width: 900px; margin: 0 auto; }
-    .media-box { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 2.5rem; box-shadow: var(--shadow); }
-    .media-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: start; }
-    .media-tag { font-family: 'DM Mono', monospace; font-size: 0.68rem; color: var(--orange); letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 0.75rem; }
-    .media-box h2 { font-size: clamp(1.3rem, 2.5vw, 1.7rem); font-weight: 800; letter-spacing: -0.02em; margin-bottom: 1rem; }
-    .media-box p { color: var(--sub); font-size: 0.88rem; line-height: 1.75; margin-bottom: 1.5rem; }
-    .tl { display: flex; flex-direction: column; gap: 0; }
-    .tl-item { display: flex; gap: 12px; padding: 0.7rem 0; border-bottom: 1px solid var(--border); }
-    .tl-item:last-child { border-bottom: none; }
-    .tl-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--orange); flex-shrink: 0; margin-top: 5px; }
-    .tl-text { font-size: 0.8rem; color: var(--sub); line-height: 1.5; }
-    .tl-text strong { color: var(--text); }
-    .contact-box { margin-top: 1.5rem; padding: 1.25rem; background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; }
-    .contact-box p { font-size: 0.75rem; color: var(--muted); margin-bottom: 0.5rem; }
-    .contact-email { font-family: 'DM Mono', monospace; font-size: 0.85rem; color: var(--orange); text-decoration: none; }
-    .mf-list { display: flex; flex-direction: column; gap: 1rem; }
-    .mf-item { display: flex; gap: 12px; padding: 1rem; background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; }
-    .mf-icon { width: 34px; height: 34px; border-radius: 8px; background: var(--orange-bg); border: 1px solid var(--orange-border); display: flex; align-items: center; justify-content: center; font-size: 0.95rem; flex-shrink: 0; }
-    .mf-title { font-size: 0.82rem; font-weight: 600; margin-bottom: 2px; }
-    .mf-desc { font-size: 0.75rem; color: var(--sub); line-height: 1.5; }
-    footer { border-top: 1px solid var(--border); padding: 2rem 1.5rem; }
-    .footer-inner { max-width: 900px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
-    .footer-logo { font-family: 'DM Mono', monospace; font-size: 0.85rem; color: var(--orange); }
-    .footer-links { display: flex; gap: 1.25rem; flex-wrap: wrap; }
-    .footer-links a { color: var(--muted); text-decoration: none; font-size: 0.78rem; transition: color 0.2s; }
-    .footer-links a:hover { color: var(--text); }
-    .footer-copy { color: var(--muted); font-size: 0.72rem; }
-    [data-theme="dark"] .prob-card,
-    [data-theme="dark"] .step,
-    [data-theme="dark"] .city-card,
-    [data-theme="dark"] .tg-box,
-    [data-theme="dark"] .media-box { background: var(--bg2); border-color: var(--border); }
-    [data-theme="dark"] .mf-item,
-    [data-theme="dark"] .contact-box,
-    [data-theme="dark"] .ph-kpi,
-    [data-theme="dark"] .phone,
-    [data-theme="dark"] .phone-screen { background: var(--bg3); }
-    [data-theme="dark"] .cta-main { background: var(--orange-bright); color: #000; font-weight: 800; box-shadow: 0 4px 28px rgba(255,140,0,0.55), 0 0 0 2px rgba(255,140,0,0.15); }
-    [data-theme="dark"] .cta-main:hover { background: #ffbb44; box-shadow: 0 8px 40px rgba(255,140,0,0.7), 0 0 0 3px rgba(255,140,0,0.2); }
-    [data-theme="dark"] .nav-btn { background: var(--orange-bright); color: #000; box-shadow: 0 2px 12px rgba(255,140,0,0.35); }
-    [data-theme="dark"] .tg-btn { color: #fff; box-shadow: 0 4px 20px rgba(34,158,217,0.45); }
-    [data-theme="dark"] .hero-sub,
-    [data-theme="dark"] .prob-desc,
-    [data-theme="dark"] .step p,
-    [data-theme="dark"] .mockup-text p,
-    [data-theme="dark"] .feat-item,
-    [data-theme="dark"] .tg-box p,
-    [data-theme="dark"] .media-box p,
-    [data-theme="dark"] .mf-desc,
-    [data-theme="dark"] .tl-text,
-    [data-theme="dark"] .city-meta { color: #c0c0d8; }
-    @media (max-width: 700px) {
-      nav { padding: 0 1rem; }
-      .nav-link { display: none; }
-      .prob-grid { grid-template-columns: 1fr; gap: 1rem; }
-      .steps { grid-template-columns: 1fr; gap: 1rem; }
-      .mockup-grid { grid-template-columns: 1fr; }
-      .phone { display: none; }
-      .city-grid { grid-template-columns: 1fr; gap: 1rem; }
-      .media-grid { grid-template-columns: 1fr; gap: 2rem; }
-      .media-box { padding: 1.5rem; }
-      .footer-inner { flex-direction: column; text-align: center; }
-      .stats-grid { max-width: 100%; }
-      .cta-main { max-width: 100%; }
-      .tg-box { padding: 2rem 1.25rem; }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ParkPulse — Trova parcheggio libero in tempo reale | Bologna, Torino, Firenze</title>
+<meta name="description" content="Posti liberi adesso nei parcheggi di Bologna, Torino e Firenze, da dati ufficiali. Ordina per distanza, confronta con il solito e parti con un tocco. Gratis, senza app.">
+<link rel="canonical" href="https://parkpulse.it/">
+<meta property="og:title" content="ParkPulse — Trova parcheggio libero in tempo reale | Bologna, Torino, Firenze">
+<meta property="og:description" content="Posti liberi adesso nei parcheggi di Bologna, Torino e Firenze, da dati ufficiali. Ordina per distanza, confronta con il solito e parti con un tocco. Gratis, senza app.">
+<meta property="og:url" content="https://parkpulse.it/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://parkpulse.it/icons/icon-512.png">
+<meta property="og:locale" content="it_IT">
+<meta name="theme-color" content="#ff8c00">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="manifest" href="/manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/style.css?v=2633c2f2">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-H5D1JNW6R1"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-H5D1JNW6R1');</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "ParkPulse", "url": "https://parkpulse.it/", "inLanguage": "it"}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "ParkPulse", "url": "https://parkpulse.it/", "applicationCategory": "TravelApplication", "operatingSystem": "Web", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}</script>
 </head>
-<body>
-
-<nav>
-  <a href="https://parkpulse.it" class="logo">PP ParkPulse</a>
-  <div class="nav-right">
-    <a href="https://parkpulse.it/bologna" class="nav-link">Bologna</a>
-    <a href="https://parkpulse.it/torino" class="nav-link">Torino</a>
-    <a href="https://parkpulse.it/firenze" class="nav-link">Firenze</a>
-    <a href="#media" class="nav-link">Media</a>
-    <button class="theme-toggle" id="themeToggle" title="Cambia tema">🌙</button>
-    <a href="https://parcheggi-automazione.streamlit.app" class="nav-btn">Dashboard</a>
-  </div>
-</nav>
+<body data-page="home">
+<nav class="topnav"><a class="logo" href="/">🅿 ParkPulse</a><div class="nav-links"><a href="/bologna/">Bologna</a><a href="/torino/">Torino</a><a href="/firenze/">Firenze</a><a href="/osservatorio/"><span class="lg">Osservatorio</span><span class="sm">Dati</span></a></div></nav>
+<main>
 
 <section class="hero">
-  <div class="live-badge"><div class="dot"></div> LIVE - AGGIORNATO ORA</div>
-  <h1 class="hero-title">Trova parcheggio libero<br><span class="accent">in tempo reale.</span></h1>
-  <p class="hero-sub">ParkPulse monitora 45+ parcheggi a Bologna, Torino e Firenze. Dati ufficiali aggiornati ogni 15 minuti. Gratuito.</p>
-  <div class="hero-fact">Il <strong>30% del traffico urbano</strong> e' ricerca parcheggio. ParkPulse ti dice dove c'e' posto <strong>prima di partire</strong>.</div>
-  <div class="cta-wrap">
-    <a href="https://parcheggi-automazione.streamlit.app" class="cta-main">Vedi i posti liberi ora &rarr;</a>
-    <a href="#come-funziona" class="cta-sec">Come funziona &darr;</a>
-  </div>
-  <div class="stats-grid">
-    <div class="stat-box"><div class="stat-num">270.000+</div><div class="stat-lbl">Misurazioni registrate</div></div>
-    <div class="stat-box"><div class="stat-num">45+</div><div class="stat-lbl">Parcheggi monitorati</div></div>
-    <div class="stat-box"><div class="stat-num">15 min</div><div class="stat-lbl">Aggiornamento</div></div>
-    <div class="stat-box"><div class="stat-num">100%</div><div class="stat-lbl">Dati ufficiali</div></div>
+  <h1>Trova parcheggio libero <span class="accent">adesso</span></h1>
+  <p class="lead">Posti liberi in tempo reale nei parcheggi di Bologna, Torino e Firenze, dai dati ufficiali.
+  Gratis, senza app e senza registrazione.</p>
+  <div class="cta-row"><button id="btn-vicino-home" class="cta" type="button">📍 Parcheggi vicino a me</button></div>
+  <p id="nota-vicino" class="note" aria-live="polite"></p>
+</section>
+<div class="city-cards"><a class="city-card" href="/bologna/" data-citta-card="Bologna"><span class="cc-name">Bologna</span><span class="cc-free" data-free>—</span><span class="cc-sub" data-sub>posti liberi in tempo reale</span><span class="cc-go" aria-hidden="true">›</span></a><a class="city-card" href="/torino/" data-citta-card="Torino"><span class="cc-name">Torino</span><span class="cc-free" data-free>—</span><span class="cc-sub" data-sub>posti liberi in tempo reale</span><span class="cc-go" aria-hidden="true">›</span></a><a class="city-card" href="/firenze/" data-citta-card="Firenze"><span class="cc-name">Firenze</span><span class="cc-free" data-free>—</span><span class="cc-sub" data-sub>posti liberi in tempo reale</span><span class="cc-go" aria-hidden="true">›</span></a></div>
+
+<h2>Perché usarlo prima di partire</h2>
+<div class="feature-grid">
+  <div class="feature"><b>🟢 Posti liberi veri</b><p>I numeri arrivano dai sistemi ufficiali dei parcheggi, non da stime.</p></div>
+  <div class="feature"><b>📈 «Più libero del solito»</b><p>Ti diciamo se un parcheggio è più pieno o più libero della media a quest'ora.</p></div>
+  <div class="feature"><b>🧭 Un tocco per partire</b><p>Ordina per distanza e apri la navigazione su Google Maps direttamente.</p></div>
+  <div class="feature"><b>📲 Come un'app</b><p>Dal menu del browser scegli «Aggiungi a schermata Home»: si apre in un tocco.</p></div>
+</div>
+
+
+<h2>Aggiornamento ogni mattina su Telegram</h2>
+<div class="box"><p>Alle 8:00 ricevi la situazione dei parcheggi della tua città. Nessuna registrazione.</p>
+<div class="cta-row"><a class="cta tg" href="https://t.me/parkpulse_it_bot" data-ev="telegram_click">✈️ Apri il bot Telegram</a></div></div>
+
+<h2 id="media">Per giornalisti e ricercatori</h2>
+<div class="box"><p>ParkPulse è un progetto indipendente nato nel 2026: raccoglie e analizza i dati open data dei parcheggi
+di Bologna, Torino e Firenze. Dati, classifiche e metodologia sono nell'<a href="/osservatorio/">Osservatorio</a>,
+riutilizzabili con licenza CC BY 4.0. Per interviste, analisi su misura o accesso API: <a href="mailto:info@parkpulse.it">info@parkpulse.it</a>.</p></div>
+
+<section class="support">
+  <h2>☕ ParkPulse è gratuito, indipendente e senza pubblicità</h2>
+  <p>Raccogliamo e analizziamo i dati ufficiali tutto il giorno, tutti i giorni. Se ti ha fatto
+  risparmiare anche solo un giro dell'isolato, puoi aiutarci a coprire i costi di server e database.</p>
+  <div class="cta-row">
+    <a class="cta" href="https://paypal.me/parkpulse/3EUR" data-ev="donazione_click">Offrimi un caffè · 3 €</a>
+    <a class="cta sec" href="https://paypal.me/parkpulse/10EUR" data-ev="donazione_click">Sostieni con 10 €</a>
+    <a class="cta tg" href="https://t.me/parkpulse_it_bot" data-ev="telegram_click">✈️ Aggiornamenti su Telegram</a>
   </div>
 </section>
 
-<div class="problema">
-  <div class="tag">Il problema</div>
-  <h2>Il parcheggio urbano e' un problema reale</h2>
-  <p>Le app esistenti mostrano dove pagare, non dove c'e' posto. ParkPulse lo risolve con dati in tempo reale.</p>
-  <div class="prob-grid">
-    <div class="prob-card"><div class="prob-num">30%</div><div class="prob-desc">del traffico urbano e' generato dalla ricerca di parcheggio</div></div>
-    <div class="prob-card"><div class="prob-num">20 min</div><div class="prob-desc">persi in media ogni giorno dagli automobilisti in centro citta'</div></div>
-    <div class="prob-card"><div class="prob-num">0</div><div class="prob-desc">app italiane mostrano disponibilita' parcheggi in tempo reale gratuitamente</div></div>
-  </div>
-</div>
-
-<div id="come-funziona" class="come-funziona">
-  <div class="section-tag">Come funziona</div>
-  <h2>Semplice, immediato, gratuito</h2>
-  <div class="steps">
-    <div class="step"><div class="step-n">01 - DATI</div><h3>API ufficiali comunali</h3><p>ParkPulse si connette direttamente alle API di Bologna, Torino e Firenze ogni 15 minuti.</p></div>
-    <div class="step"><div class="step-n">02 - ANALISI</div><h3>Storico e orari migliori</h3><p>270.000+ rilevazioni mostrano quando e' piu' facile trovare posto. Informazione unica in Italia.</p></div>
-    <div class="step"><div class="step-n">03 - NAVIGA</div><h3>Un click per partire</h3><p>Ogni parcheggio ha navigazione integrata verso Google Maps e Waze.</p></div>
-  </div>
-</div>
-
-<div class="mockup-section">
-  <div class="mockup-grid">
-    <div class="mockup-text">
-      <div class="tag">Il prodotto</div>
-      <h2>Dashboard live sempre aggiornata</h2>
-      <p>Mappa interattiva, grafici di occupazione, storico giornaliero. Tutto in una pagina, senza registrazione.</p>
-      <div class="feat-list">
-        <div class="feat-item"><div class="feat-check">&#10003;</div>Disponibilita' in tempo reale per ogni parcheggio</div>
-        <div class="feat-item"><div class="feat-check">&#10003;</div>Grafico storico occupazione con orari migliori</div>
-        <div class="feat-item"><div class="feat-check">&#10003;</div>Navigazione integrata Google Maps e Waze</div>
-        <div class="feat-item"><div class="feat-check">&#10003;</div>Report PDF scaricabile con dati del giorno</div>
-      </div>
-    </div>
-    <div class="phone">
-      <div class="phone-notch"></div>
-      <div class="phone-screen">
-        <div class="ph-header">PARKPULSE - LIVE</div>
-        <div class="ph-city">Bologna - ore 14:30</div>
-        <div class="ph-kpi">
-          <div><div class="ph-num">312</div><div class="ph-lbl">posti liberi</div></div>
-          <div style="text-align:right"><div class="ph-num" style="color:var(--green)">67%</div><div class="ph-lbl">disponibile</div></div>
-        </div>
-        <div class="ph-bar-wrap">
-          <div class="ph-row"><div class="ph-row-label"><span>Autostazione</span><span style="color:var(--green)">54%</span></div><div class="ph-bar"><div class="ph-fill fill-g"></div></div></div>
-          <div class="ph-row"><div class="ph-row-label"><span>Riva Reno</span><span style="color:var(--orange)">75%</span></div><div class="ph-bar"><div class="ph-fill fill-y"></div></div></div>
-          <div class="ph-row"><div class="ph-row-label"><span>VIII Agosto</span><span style="color:#c0392b">94%</span></div><div class="ph-bar"><div class="ph-fill fill-r"></div></div></div>
-        </div>
-        <div class="ph-cta">Naviga verso Autostazione &rarr;</div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="cities">
-  <div class="section-tag">Copertura</div>
-  <h2>Tre citta', dati ufficiali</h2>
-  <div class="city-grid">
-    <a href="https://parkpulse.it/bologna" class="city-card">
-      <div class="city-letter">BO</div><div class="city-name">Bologna</div>
-      <div class="city-meta">8 parcheggi - ~3.500 posti</div>
-      <div class="city-tags"><span class="cpill cpill-g">API Comune</span><span class="cpill cpill-o">Centro storico</span></div>
-    </a>
-    <a href="https://parkpulse.it/torino" class="city-card">
-      <div class="city-letter">TO</div><div class="city-name">Torino</div>
-      <div class="city-meta">16 parcheggi - ~8.000 posti</div>
-      <div class="city-tags"><span class="cpill cpill-g">5T Torino</span><span class="cpill cpill-o">Centro</span></div>
-    </a>
-    <a href="https://parkpulse.it/firenze" class="city-card">
-      <div class="city-letter">FI</div><div class="city-name">Firenze</div>
-      <div class="city-meta">13 parcheggi - ~6.800 posti</div>
-      <div class="city-tags"><span class="cpill cpill-g">Firenze Parcheggi</span><span class="cpill cpill-o">UNESCO</span></div>
-    </a>
-  </div>
-</div>
-
-<div class="tg-section">
-  <div class="tg-box">
-    <h2>Aggiornamento mattutino automatico</h2>
-    <p>Ricevi ogni mattina alle 8:00 lo snapshot dei parcheggi della tua citta' su Telegram. Zero configurazione.</p>
-    <a href="https://t.me/parkpulse_it_bot" class="tg-btn">Iscriviti al Bot Telegram</a>
-  </div>
-</div>
-
-<div id="media" class="media-section">
-  <div class="media-box">
-    <div class="media-grid">
-      <div>
-        <div class="media-tag">Per i media</div>
-        <h2>Una storia da raccontare</h2>
-        <p>Nasce a marzo 2026 da un problema concreto: le app di parcheggio italiane mostrano dove pagare, non dove c'e' posto.</p>
-        <div class="tl">
-          <div class="tl-item"><div class="tl-dot"></div><div class="tl-text"><strong>Marzo 2026</strong> - Lancio del progetto indipendente</div></div>
-          <div class="tl-item"><div class="tl-dot"></div><div class="tl-text"><strong>270.000+</strong> misurazioni registrate in 3 settimane</div></div>
-          <div class="tl-item"><div class="tl-dot"></div><div class="tl-text"><strong>45 parcheggi</strong> monitorati in 3 citta' italiane</div></div>
-          <div class="tl-item"><div class="tl-dot"></div><div class="tl-text"><strong>Obiettivo</strong>: ridurre traffico da ricerca parcheggio</div></div>
-        </div>
-        <div class="contact-box">
-          <p>Per informazioni, interviste o collaborazioni:</p>
-          <a href="mailto:info@parkpulse.it" class="contact-email">info@parkpulse.it</a>
-        </div>
-      </div>
-      <div>
-        <div class="mf-list">
-          <div class="mf-item"><div class="mf-icon">📡</div><div><div class="mf-title">Dati ufficiali comunali</div><div class="mf-desc">API dirette da Bologna, Torino e Firenze - zero dati stimati.</div></div></div>
-          <div class="mf-item"><div class="mf-icon">🕒</div><div><div class="mf-title">Storico unico in Italia</div><div class="mf-desc">Unico servizio che mostra gli orari migliori per trovare parcheggio.</div></div></div>
-          <div class="mf-item"><div class="mf-icon">🆓</div><div><div class="mf-title">Completamente gratuito</div><div class="mf-desc">Nessuna registrazione, nessun abbonamento.</div></div></div>
-          <div class="mf-item"><div class="mf-icon">🤖</div><div><div class="mf-title">Bot Telegram attivo</div><div class="mf-desc">Aggiornamenti mattutini automatici su Telegram.</div></div></div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
+</main>
 <footer>
-  <div class="footer-inner">
-    <div class="footer-logo">PP ParkPulse</div>
-    <div class="footer-links">
-      <a href="https://parkpulse.it/bologna">Bologna</a>
-      <a href="https://parkpulse.it/torino">Torino</a>
-      <a href="https://parkpulse.it/firenze">Firenze</a>
-      <a href="https://t.me/parkpulse_it_bot">Telegram</a>
-      <a href="mailto:info@parkpulse.it">info@parkpulse.it</a>
-      <a href="https://paypal.me/parkpulse/3EUR">Sostieni</a>
-    </div>
-    <div class="footer-copy">2026 ParkPulse - Dati da API ufficiali comunali</div>
-  </div>
+  <p>© 2026 ParkPulse — progetto indipendente · Dati open data di
+  <a href="https://opendata.comune.bologna.it">Comune di Bologna</a>,
+  <a href="https://opendata.5t.torino.it">5T Torino</a>,
+  <a href="https://opendata.comune.fi.it">Comune di Firenze</a></p>
+  <p><a href="/osservatorio/">Osservatorio</a> · <a href="/osservatorio/#metodo">Metodologia</a> ·
+  <a href="/data/parkpulse-stats.json">Open data</a> · <a href="https://parcheggi-automazione.streamlit.app">Analisi storica e CSV</a> ·
+  <a href="https://t.me/parkpulse_it_bot" data-ev="telegram_click">Telegram</a> · <a href="mailto:info@parkpulse.it">info@parkpulse.it</a> ·
+  <a href="https://paypal.me/parkpulse/3EUR" data-ev="donazione_click">Sostieni il progetto</a></p>
 </footer>
-
-<script>
-  const toggle = document.getElementById('themeToggle');
-  const html = document.documentElement;
-  const saved = localStorage.getItem('pp-theme') || 'light';
-  html.setAttribute('data-theme', saved);
-  toggle.textContent = saved === 'dark' ? '☀️' : '🌙';
-
-  toggle.addEventListener('click', () => {
-    const current = html.getAttribute('data-theme');
-    const next = current === 'dark' ? 'light' : 'dark';
-    html.setAttribute('data-theme', next);
-    localStorage.setItem('pp-theme', next);
-    toggle.textContent = next === 'dark' ? '☀️' : '🌙';
-  });
-</script>
+<script src="/assets/app.js?v=97f269c7" defer></script>
 </body>
 </html>

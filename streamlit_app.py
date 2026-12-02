@@ -1,12 +1,11 @@
 """
 streamlit_app.py  —  ParkPulse | Monitoraggio Parcheggi
 ──────────────────────────────────────────────────────────
-Città supportate in tempo reale:
-  • Bologna  (3 parcheggi — API Comune di Bologna)
-  • Torino   (~20 parcheggi — API 5T S.r.l.)
-  • Firenze  (13 parcheggi — API Firenze Parcheggi)
+Città supportate in tempo reale: Bologna (API Comune di Bologna),
+Torino (API 5T), Firenze (API Comune di Firenze).
 
-Lo storico viene popolato da scraper_parcheggi.py
+Lo storico viene popolato ogni 15 minuti da motore_db.py (GitHub Actions → Turso).
+I timestamp nel database sono in UTC: qui vengono convertiti in ora italiana.
 """
 
 import streamlit as st
@@ -17,7 +16,8 @@ import folium
 import requests
 import xml.etree.ElementTree as ET
 from streamlit_folium import folium_static
-from datetime import datetime
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 import time
 import io
 
@@ -48,13 +48,14 @@ COORDINATE_FALLBACK_BO = {
 FIRENZE_URL = "https://datastore.comune.fi.it/od/ParkFreeSpot.json"
 
 # Capacità totale fissa per parcheggio (API non fornisce i totali)
-# Chiavi usate come match parziale sul campo "Name" dell'API
+# Chiavi usate come match parziale sul campo "Name" dell'API.
+# I parcheggi con capacità sconosciuta vengono esclusi (non inventiamo il totale).
 FIRENZE_CAPACITA = {
     "Parterre":      630,
     "Palazzo":       480,
     "Oltrarno":      392,
     "Fortezza":      650,
-    "Stazione":      600,
+    "Santa Maria Novella": 600,
     "Careggi":       900,
     "Beccaria":      800,
     "Alberti":       540,
@@ -93,42 +94,93 @@ MAPPA_CENTRI = {
 _TURSO_URL   = os.environ.get("TURSO_URL", "")
 _TURSO_TOKEN = os.environ.get("TURSO_TOKEN", "")
 
-@st.cache_data(ttl=300)
-def query_storico(citta: str, data_str: str) -> pd.DataFrame:
-    """Legge lo storico da Turso via HTTP API."""
+ROMA = ZoneInfo("Europe/Rome")
+
+
+def adesso() -> datetime:
+    """Ora italiana (naive). Streamlit Cloud gira in UTC."""
+    return datetime.now(ROMA).replace(tzinfo=None)
+
+
+def _utc_da_locale(dt_locale: datetime) -> str:
+    return dt_locale.replace(tzinfo=ROMA).astimezone(ZoneInfo("UTC")).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def _locale_da_utc(serie: pd.Series) -> pd.Series:
+    ts = pd.to_datetime(serie, errors="coerce")
+    return ts.dt.tz_localize("UTC").dt.tz_convert(ROMA).dt.tz_localize(None)
+
+
+def _turso_query(sql: str, args: list) -> pd.DataFrame:
     if not _TURSO_URL or not _TURSO_TOKEN:
         return pd.DataFrame()
+    base = _TURSO_URL.replace("libsql://", "https://")
+    payload = {"requests": [
+        {"type": "execute", "stmt": {"sql": sql, "args": [
+            {"type": "text", "value": str(a)} for a in args]}},
+        {"type": "close"},
+    ]}
+    r = requests.post(f"{base}/v2/pipeline", json=payload,
+                      headers={"Authorization": f"Bearer {_TURSO_TOKEN}",
+                               "Content-Type": "application/json"},
+                      timeout=15)
+    r.raise_for_status()
+    rows_data = r.json()["results"][0]["response"]["result"]
+    cols = [c["name"] for c in rows_data["cols"]]
+    rows = [[v.get("value") for v in row] for row in rows_data["rows"]]
+    return pd.DataFrame(rows, columns=cols)
+
+
+@st.cache_data(ttl=300)
+def query_storico(citta: str, data_str: str) -> pd.DataFrame:
+    """Storico di un giorno (data in ora italiana). Timestamp restituiti in ora italiana."""
     try:
-        base = _TURSO_URL.replace("libsql://", "https://")
-        sql  = "SELECT citta, nome, liberi, totali, timestamp FROM storico WHERE citta=? AND timestamp LIKE ?"
-        payload = {
-            "requests": [
-                {"type": "execute", "stmt": {
-                    "sql": sql,
-                    "args": [
-                        {"type": "text", "value": citta},
-                        {"type": "text", "value": f"{data_str}%"},
-                    ]
-                }},
-                {"type": "close"}
-            ]
-        }
-        r = requests.post(
-            f"{base}/v2/pipeline",
-            json=payload,
-            headers={"Authorization": f"Bearer {_TURSO_TOKEN}",
-                     "Content-Type": "application/json"},
-            timeout=10,
+        giorno = datetime.strptime(data_str, "%Y-%m-%d")
+        df = _turso_query(
+            "SELECT citta, nome, liberi, totali, timestamp FROM storico "
+            "WHERE citta=? AND timestamp >= ? AND timestamp < ?",
+            [citta, _utc_da_locale(giorno), _utc_da_locale(giorno + timedelta(days=1))],
         )
-        r.raise_for_status()
-        result = r.json()
-        rows_data = result["results"][0]["response"]["result"]
-        cols  = [c["name"] for c in rows_data["cols"]]
-        rows  = [[v["value"] for v in row] for row in rows_data["rows"]]
-        return pd.DataFrame(rows, columns=cols)
-    except Exception as e:
-        st.warning(f"Errore lettura Turso: {e}")
+        if not df.empty:
+            df["timestamp"] = _locale_da_utc(df["timestamp"]).dt.strftime("%Y-%m-%d %H:%M:%S")
+        return df
+    except Exception:
         return pd.DataFrame()
+
+
+@st.cache_data(ttl=120)
+def ultimo_snapshot(citta: str) -> tuple:
+    """Ultima rilevazione salvata nel database (usata se l'API live non risponde).
+    Restituisce (DataFrame nel formato dei fetch live, orario locale della rilevazione)."""
+    vuoto = (pd.DataFrame(columns=["nome", "liberi", "occupati", "totali", "lat", "lon"]), None)
+    try:
+        df = _turso_query(
+            "SELECT nome, liberi, totali, timestamp FROM storico "
+            "WHERE citta=? AND timestamp = (SELECT MAX(timestamp) FROM storico WHERE citta=? "
+            "AND timestamp >= ?)",
+            [citta, citta, (datetime.utcnow() - timedelta(hours=3)).strftime("%Y-%m-%d %H:%M:%S")],
+        )
+        if df.empty:
+            return vuoto
+        try:
+            info = _turso_query("SELECT nome, lat, lon FROM parcheggi_info WHERE citta=?", [citta])
+        except Exception:
+            info = pd.DataFrame(columns=["nome", "lat", "lon"])
+        quando = _locale_da_utc(df["timestamp"]).iloc[0]
+        df["liberi"] = pd.to_numeric(df["liberi"], errors="coerce")
+        df["totali"] = pd.to_numeric(df["totali"], errors="coerce")
+        df = df.dropna(subset=["liberi", "totali"])
+        df = df[df["totali"] > 0]
+        df = df.merge(info, on="nome", how="left") if not info.empty else df.assign(lat=None, lon=None)
+        centro = MAPPA_CENTRI.get(citta, [44.5, 11.3])
+        df["lat"] = pd.to_numeric(df["lat"], errors="coerce").fillna(centro[0])
+        df["lon"] = pd.to_numeric(df["lon"], errors="coerce").fillna(centro[1])
+        df["liberi"] = df["liberi"].astype(int)
+        df["totali"] = df["totali"].astype(int)
+        df["occupati"] = df["totali"] - df["liberi"]
+        return df[["nome", "liberi", "occupati", "totali", "lat", "lon"]].reset_index(drop=True), quando
+    except Exception:
+        return vuoto
 
 # ─────────────────────────────────────────────
 # GOOGLE ANALYTICS 4
@@ -170,6 +222,10 @@ html, body, [data-testid="stAppViewContainer"] {
 
 h1,h2,h3,h4 { font-family:'Bebas Neue',sans-serif !important; letter-spacing:0.05em; }
 p,span,div,label { font-family:'DM Sans',sans-serif !important; }
+/* Non sovrascrivere il font delle icone di Streamlit (altrimenti compare il nome testuale dell icona) */
+[data-testid="stIconMaterial"], span[class*="material-symbols"], span[class*="material-icons"] {
+    font-family:'Material Symbols Rounded' !important;
+}
 
 [data-testid="metric-container"] {
     background:#111118 !important; border:1px solid #1e1e2e !important;
@@ -458,7 +514,6 @@ def fetch_bologna() -> pd.DataFrame:
                              "totali": tot, "lat": lat, "lon": lon})
         return pd.DataFrame(rows)
     except Exception as e:
-        st.warning(f"Bologna — errore API: {e}")
         return pd.DataFrame()
 
 
@@ -532,7 +587,7 @@ def fetch_firenze() -> pd.DataFrame:
                 totali = cap
                 break
         if totali is None:
-            totali = max(int(liberi), 1)
+            continue
         # Coordinate: usa quelle dell'API se disponibili, altrimenti fallback
         try:
             r_lat = float(lat) if lat else None
@@ -708,7 +763,7 @@ def genera_pdf_report(citta: str, df_live: pd.DataFrame,
         story.append(HRFlowable(width="100%", thickness=0.5,
                                 color=colors.HexColor("#dddddd")))
         story.append(Paragraph(
-            f"ParkPulse — parkpulse.it · Generato il {datetime.now().strftime('%d/%m/%Y %H:%M')}",
+            f"ParkPulse — parkpulse.it · Generato il {adesso().strftime('%d/%m/%Y %H:%M')}",
             ParagraphStyle("footer", fontSize=7, textColor=MUTED,
                            fontName="Helvetica", spaceBefore=6)
         ))
@@ -734,7 +789,7 @@ def scarica_dataset_csv(citta: str, giorni: int = 7) -> bytes:
     try:
         base = _TURSO_URL.replace("libsql://", "https://")
         from datetime import timedelta
-        data_inizio = (datetime.now() - timedelta(days=giorni)).strftime("%Y-%m-%d")
+        data_inizio = (datetime.utcnow() - timedelta(days=giorni)).strftime("%Y-%m-%d")
         sql = """
             SELECT citta, nome, liberi, totali, timestamp
             FROM storico
@@ -769,6 +824,7 @@ def scarica_dataset_csv(citta: str, giorni: int = 7) -> bytes:
         # Aggiungi colonna occupazione %
         df["liberi"]  = pd.to_numeric(df["liberi"],  errors="coerce")
         df["totali"]  = pd.to_numeric(df["totali"],  errors="coerce")
+        df["timestamp_ora_italiana"] = _locale_da_utc(df["timestamp"]).dt.strftime("%Y-%m-%d %H:%M:%S")
         df["occupazione_pct"] = (
             (1 - df["liberi"] / df["totali"]) * 100
         ).round(1)
@@ -800,7 +856,7 @@ with st.sidebar:
         <div style="font-family:'DM Mono',monospace;font-size:0.6rem;
                     color:#555;margin-bottom:8px;line-height:1.6">
             Storico completo · CSV · libero<br>
-            Aggiornato ogni 30 min da GitHub Actions
+            Aggiornato ogni 15 min da GitHub Actions
         </div>
     </div>
     """, unsafe_allow_html=True)
@@ -816,17 +872,17 @@ with st.sidebar:
         format_func=lambda x: f"Ultimi {x} giorni"
     )
 
-    if st.button("⬇ Scarica CSV", use_container_width=True, type="primary"):
+    if st.button("⬇ Scarica CSV", width="stretch", type="primary"):
         with st.spinner("Preparazione dataset..."):
             csv_bytes = scarica_dataset_csv(dl_citta, dl_giorni)
         if csv_bytes:
-            fname = f"parkpulse_{dl_citta.lower()}_{datetime.now().strftime('%Y%m%d')}.csv"
+            fname = f"parkpulse_{dl_citta.lower()}_{adesso().strftime('%Y%m%d')}.csv"
             st.download_button(
                 label=f"💾 Download {dl_citta} ({dl_giorni}gg)",
                 data=csv_bytes,
                 file_name=fname,
                 mime="text/csv",
-                use_container_width=True,
+                width="stretch",
             )
         else:
             st.warning("Nessun dato disponibile per il periodo selezionato.")
@@ -892,25 +948,22 @@ with st.sidebar:
 
     # ── Copertura ──
     st.markdown('<div class="cta-title">📡 Copertura</div>', unsafe_allow_html=True)
-    CITTA_INFO = {
-        "Bologna":  {"emoji": "🅱", "n": 3},
-        "Torino":   {"emoji": "🔺", "n": 36},
-        "Firenze":  {"emoji": "🌸", "n": 13},
-    }
-    for city, info in CITTA_INFO.items():
+    CITTA_INFO = {"Bologna": "🅱", "Torino": "🔺", "Firenze": "🌸"}
+    for city, emoji in CITTA_INFO.items():
         st.markdown(f"""
         <div style="display:flex;justify-content:space-between;align-items:center;
                     padding:5px 0;border-bottom:1px solid #111120;
                     font-family:'DM Mono',monospace;font-size:0.68rem">
-            <span style="color:#888">{info['emoji']} {city}</span>
-            <span style="color:#555">{info['n']} parcheggi</span>
+            <span style="color:#888">{emoji} {city}</span>
+            <a href="https://parkpulse.it/{city.lower()}/" target="_blank"
+               style="color:#ff8c00;text-decoration:none">orari migliori →</a>
         </div>
         """, unsafe_allow_html=True)
 
     st.markdown("""
     <div style="margin-top:1.2rem;font-family:'DM Mono',monospace;
                 font-size:0.58rem;color:#2a2a3a;line-height:1.8">
-        Dati aggiornati ogni 30 min<br>
+        Dati aggiornati ogni 15 min<br>
         Fonti: Comune di Bologna,<br>
         5T Torino, Firenze Parcheggi<br><br>
         © ParkPulse
@@ -920,7 +973,7 @@ with st.sidebar:
 # ─────────────────────────────────────────────
 # HERO + SELEZIONE CITTÀ
 # ─────────────────────────────────────────────
-now_str = datetime.now().strftime("%d %b %Y · %H:%M")
+now_str = adesso().strftime("%d %b %Y · %H:%M")
 
 col_hero, col_time = st.columns([5, 2])
 with col_hero:
@@ -933,8 +986,8 @@ with col_hero:
                          color:#333;letter-spacing:0.1em">BETA</span>
         </div>
         <div class="hero-pitch">
-            Real-time parking availability in Italian cities.<br>
-            <b>Monitor occupancy, spot trends, plan your route.</b>
+            Posti liberi nei parcheggi di Bologna, Torino e Firenze, in tempo reale.<br>
+            <b>Controlla prima di partire, scegli il parcheggio giusto, risparmia giri a vuoto.</b>
         </div>
     </div>
     """, unsafe_allow_html=True)
@@ -948,12 +1001,14 @@ with col_time:
 
 # City cards — selezione visiva
 if "citta_sel" not in st.session_state:
-    st.session_state.citta_sel = "Bologna"
+    # Le pagine statiche linkano qui con ?citta=Torino ecc.
+    _qp = str(st.query_params.get("citta", "")).strip().capitalize()
+    st.session_state.citta_sel = _qp if _qp in ("Bologna", "Torino", "Firenze") else "Bologna"
 
 CITY_META = {
-    "Bologna": {"flag": "🅱", "sub": "3 parking"},
-    "Torino":  {"flag": "🔺", "sub": "36 parking"},
-    "Firenze": {"flag": "🌸", "sub": "13 parking"},
+    "Bologna": {"flag": "🅱"},
+    "Torino":  {"flag": "🔺"},
+    "Firenze": {"flag": "🌸"},
 }
 
 c1, c2, c3 = st.columns(3)
@@ -962,9 +1017,9 @@ for col, city in zip([c1, c2, c3], ["Bologna", "Torino", "Firenze"]):
     with col:
         active = st.session_state.citta_sel == city
         if st.button(
-            f"{CITY_META[city]['flag']}  {city}  ·  {CITY_META[city]['sub']}",
+            f"{CITY_META[city]['flag']}  {city}",
             key=f"btn_{city}",
-            use_container_width=True,
+            width="stretch",
             type="primary" if active else "secondary",
         ):
             if st.session_state.citta_sel != city:
@@ -982,6 +1037,15 @@ if _city_changed:
     st.rerun()
 
 citta_sel = st.session_state.citta_sel
+st.markdown(f"""
+<a href="https://parkpulse.it/{citta_sel.lower()}/" target="_blank" style="display:block;text-decoration:none;
+   background:rgba(255,140,0,0.08);border:1px solid rgba(255,140,0,0.35);border-radius:10px;
+   padding:0.8rem 1.1rem;margin:0.4rem 0 0.8rem 0;color:#e8e6e0;font-size:0.9rem">
+   ⚡ <b style="color:#ff8c00">Nuova versione più veloce:</b> posti liberi, mappa e «vicino a me» in un tocco su
+   <b>parkpulse.it/{citta_sel.lower()}</b> →
+   <span style="display:block;font-size:0.75rem;color:#888;margin-top:2px">Questa pagina resta per l'analisi storica e il download dei dati.</span>
+</a>
+""", unsafe_allow_html=True)
 st.markdown("<div style='border-bottom:1px solid #1a1a24;margin:0.6rem 0 1rem 0'></div>",
             unsafe_allow_html=True)
 
@@ -991,6 +1055,10 @@ st.markdown("<div style='border-bottom:1px solid #1a1a24;margin:0.6rem 0 1rem 0'
 # ─────────────────────────────────────────────
 with st.spinner(f"Caricamento dati {citta_sel}..."):
     df_live = FETCH_MAP[citta_sel]()
+    snapshot_ora = None
+    if df_live.empty:
+        # API live non raggiungibile da Streamlit Cloud: usa l'ultima rilevazione salvata
+        df_live, snapshot_ora = ultimo_snapshot(citta_sel)
 
 
 # ─────────────────────────────────────────────
@@ -998,26 +1066,28 @@ with st.spinner(f"Caricamento dati {citta_sel}..."):
 # ─────────────────────────────────────────────
 live_disponibile = not df_live.empty
 
-if not live_disponibile:
+if snapshot_ora is not None and live_disponibile:
+    minuti = max(0, int((adesso() - snapshot_ora).total_seconds() // 60))
     st.markdown(f"""
-    <div style="
-        background:#0f0f1a;
-        border:1px solid #2a2a3e;
-        border-left:3px solid #ff8c00;
-        padding:1rem 1.4rem;
-        border-radius:2px;
-        margin-bottom:1.2rem;
-        font-family:'DM Mono',monospace;
-    ">
-        <div style="color:#ff8c00;font-size:0.8rem;font-weight:500;letter-spacing:0.08em;
-                    margin-bottom:0.3rem">
-            ⚡ DATI LIVE NON DISPONIBILI — {citta_sel.upper()}
+    <div style="background:#0f0f1a;border:1px solid #2a2a3e;border-left:3px solid #ff8c00;
+                padding:.7rem 1.1rem;border-radius:2px;margin-bottom:1rem;
+                font-family:'DM Mono',monospace;font-size:0.72rem;color:#999">
+        🕒 Dati dell'ultima rilevazione ufficiale delle <b style="color:#ff8c00">{snapshot_ora.strftime('%H:%M')}</b>
+        ({minuti} min fa) — aggiornati ogni 15 minuti.
+    </div>
+    """, unsafe_allow_html=True)
+elif not live_disponibile:
+    st.markdown(f"""
+    <div style="background:#0f0f1a;border:1px solid #2a2a3e;border-left:3px solid #ff8c00;
+                padding:1rem 1.4rem;border-radius:2px;margin-bottom:1.2rem;font-family:'DM Mono',monospace;">
+        <div style="color:#ff8c00;font-size:0.8rem;font-weight:500;letter-spacing:0.08em;margin-bottom:0.3rem">
+            ⚡ DATI MOMENTANEAMENTE NON DISPONIBILI — {citta_sel.upper()}
         </div>
-        <div style="color:#666;font-size:0.72rem;line-height:1.6">
-            L'API di {citta_sel} non è raggiungibile da Streamlit Cloud.<br>
-            I dati live vengono raccolti dallo <b style="color:#888">scraper in locale</b>
-            e salvati nel database storico.<br>
-            Seleziona una data nel <b style="color:#888">trend storico</b> per vedere i dati raccolti.
+        <div style="color:#888;font-size:0.72rem;line-height:1.6">
+            La fonte ufficiale di {citta_sel} non sta rispondendo. Riprova tra qualche minuto.<br>
+            Intanto puoi consultare gli
+            <a href="https://parkpulse.it/{citta_sel.lower()}/" target="_blank" style="color:#ff8c00">orari migliori per ogni parcheggio</a>
+            o il <b>trend storico</b> qui sotto.
         </div>
     </div>
     """, unsafe_allow_html=True)
@@ -1055,7 +1125,7 @@ if not df_live.empty:
     """, unsafe_allow_html=True)
 
     # ── Insight analitici dallo storico di oggi ──
-    df_oggi = query_storico(citta_sel, str(datetime.now().date()))
+    df_oggi = query_storico(citta_sel, str(adesso().date()))
     if not df_oggi.empty:
         df_oggi["liberi"] = pd.to_numeric(df_oggi["liberi"], errors="coerce")
         df_oggi["totali"] = pd.to_numeric(df_oggi["totali"], errors="coerce")
@@ -1072,7 +1142,7 @@ if not df_live.empty:
             <div class="insight-grid">
                 <div class="insight-card">
                     <div class="insight-val {peak_cls}">{peak_occ}%</div>
-                    <div class="insight-label">Peak occupancy oggi</div>
+                    <div class="insight-label">Picco di oggi</div>
                 </div>
                 <div class="insight-card">
                     <div class="insight-val {avg_cls}">{avg_occ}%</div>
@@ -1114,8 +1184,8 @@ if live_disponibile:
     # 2. Meno occupato in percentuale (escludendo il primo se uguale)
     top_pct = df_sorted.nsmallest(1, "occ_pct").iloc[0]
     # 3. Storico ultime 2h — meno affollato mediamente
-    ora_attuale = datetime.now().hour
-    df_storico_oggi = query_storico(citta_sel, str(datetime.now().date()))
+    ora_attuale = adesso().hour
+    df_storico_oggi = query_storico(citta_sel, str(adesso().date()))
     top_storico_nome = None
     if not df_storico_oggi.empty:
         df_storico_oggi["liberi"] = pd.to_numeric(df_storico_oggi["liberi"], errors="coerce")
@@ -1234,6 +1304,27 @@ if live_disponibile:
         "</div>"
     )
     st.markdown(trova_html, unsafe_allow_html=True)
+
+    # Richiesta di sostegno nel momento di massima utilità (visibile anche su mobile,
+    # dove la sidebar è chiusa)
+    st.markdown(f"""
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;
+                background:rgba(255,140,0,0.06);border:1px solid rgba(255,140,0,0.25);
+                border-radius:10px;padding:0.9rem 1.2rem;margin-bottom:1.2rem">
+        <div style="font-size:0.85rem;color:#ccc;line-height:1.5;flex:1 1 260px">
+            <b style="color:#ff8c00">Trovato posto?</b> ParkPulse è gratuito, indipendente e senza pubblicità.
+            Un caffè ci aiuta a pagare server e database.
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <a href="https://paypal.me/parkpulse/3EUR" target="_blank"
+               style="padding:8px 16px;background:#ff8c00;color:#0a0a0f;border-radius:6px;
+                      text-decoration:none;font-family:'DM Mono',monospace;font-size:0.75rem;font-weight:700">☕ Offri 3 €</a>
+            <a href="https://t.me/parkpulse_it_bot" target="_blank"
+               style="padding:8px 14px;background:#229ED9;color:#fff;border-radius:6px;
+                      text-decoration:none;font-family:'DM Mono',monospace;font-size:0.75rem;font-weight:700">✈️ Telegram</a>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
     st.markdown("<div style='border-bottom:1px solid #1a1a24;margin:0.5rem 0 1rem 0'></div>",
                 unsafe_allow_html=True)
 
@@ -1353,7 +1444,7 @@ if live_disponibile:
         bargap=0.35, showlegend=False,
         dragmode=False,
     )
-    st.plotly_chart(fig_bar, use_container_width=True, config={"scrollZoom": False, "displayModeBar": False, "doubleClick": False})
+    st.plotly_chart(fig_bar, width="stretch", config={"scrollZoom": False, "displayModeBar": False, "doubleClick": False})
     st.markdown("<div style='border-bottom:1px solid #1a1a24;margin:0.8rem 0'></div>",
                 unsafe_allow_html=True)
 
@@ -1369,7 +1460,7 @@ with col_f:
     fc1, fc2 = st.columns(2)
     with fc1:
         if "data_att" not in st.session_state:
-            st.session_state.data_att = datetime.now().date()
+            st.session_state.data_att = adesso().date()
         data_sel = st.date_input("Data", value=st.session_state.data_att,
                                  label_visibility="collapsed")
         st.session_state.data_att = data_sel
@@ -1446,7 +1537,7 @@ if not df_storico.empty:
                 x=1.01, y=1,
             ),
         )
-        st.plotly_chart(fig, use_container_width=True, config={"scrollZoom": False, "displayModeBar": False, "doubleClick": False})
+        st.plotly_chart(fig, width="stretch", config={"scrollZoom": False, "displayModeBar": False, "doubleClick": False})
     else:
         st.info("Nessun dato storico per il parcheggio selezionato.")
 else:
@@ -1472,18 +1563,18 @@ with col_pdf1:
                              key="pdf_citta", label_visibility="collapsed",
                              index=["Bologna","Torino","Firenze"].index(citta_sel))
 with col_pdf2:
-    genera = st.button("📄 Genera Report PDF", use_container_width=True)
+    genera = st.button("📄 Genera Report PDF", width="stretch")
 
 if genera:
     with st.spinner("Generazione report..."):
         df_rep_live    = FETCH_MAP[pdf_citta]()
-        df_rep_storico = query_storico(pdf_citta, str(datetime.now().date()))
+        df_rep_storico = query_storico(pdf_citta, str(adesso().date()))
         pdf_bytes = genera_pdf_report(
             pdf_citta, df_rep_live, df_rep_storico,
-            datetime.now().strftime("%d/%m/%Y")
+            adesso().strftime("%d/%m/%Y")
         )
     if pdf_bytes:
-        fname_pdf = f"parkpulse_{pdf_citta.lower()}_{datetime.now().strftime('%Y%m%d')}.pdf"
+        fname_pdf = f"parkpulse_{pdf_citta.lower()}_{adesso().strftime('%Y%m%d')}.pdf"
         st.download_button(
             label=f"⬇ Download PDF — {pdf_citta}",
             data=pdf_bytes,
@@ -1502,7 +1593,7 @@ st.markdown("<div style='border-bottom:1px solid #1a1a24;margin:1rem 0'></div>",
 SEO_CONTENT = {
     "Bologna": {
         "intro": "ParkPulse monitora in tempo reale la disponibilità dei parcheggi a Bologna. "
-                 "Dati aggiornati ogni 30 minuti dalle API ufficiali del Comune di Bologna.",
+                 "Dati aggiornati ogni 15 minuti dalle API ufficiali del Comune di Bologna.",
         "parcheggi": [
             ("VIII Agosto", "44.500297,11.345368",
              "Il parcheggio VIII Agosto si trova in Piazza VIII Agosto, vicino alla stazione centrale di Bologna. "
@@ -1532,7 +1623,7 @@ SEO_CONTENT = {
     },
     "Torino": {
         "intro": "ParkPulse monitora in tempo reale la disponibilità di oltre 36 parcheggi a Torino. "
-                 "Dati aggiornati ogni 30 minuti dal sistema 5T (Telematica per i Trasporti di Torino).",
+                 "Dati aggiornati ogni 15 minuti dal sistema 5T (Telematica per i Trasporti di Torino).",
         "parcheggi": [
             ("Piazza Castello", "45.0703,7.6869",
              "Il parcheggio di Piazza Castello è uno dei più centrali di Torino, "
@@ -1550,7 +1641,7 @@ SEO_CONTENT = {
              "Porta Nuova e Porta Palazzo. La dashboard mostra la disponibilità in tempo reale."),
             ("Come funziona il sistema parcheggi di Torino?",
              "Torino utilizza il sistema 5T per monitorare i parcheggi cittadini. "
-             "ParkPulse legge questi dati ogni 30 minuti e li visualizza in modo semplice."),
+             "ParkPulse legge questi dati ogni 15 minuti e li visualizza in modo semplice."),
             ("A che ora è più facile trovare parcheggio a Torino?",
              "Secondo i dati storici di ParkPulse, i parcheggi di Torino sono più liberi "
              "nelle prime ore del mattino e la domenica. Il picco di occupazione è tra le 11:00 e le 13:00."),
@@ -1561,7 +1652,7 @@ SEO_CONTENT = {
     },
     "Firenze": {
         "intro": "ParkPulse monitora in tempo reale la disponibilità di 13 parcheggi a Firenze. "
-                 "Dati aggiornati ogni 30 minuti da Firenze Parcheggi S.p.A.",
+                 "Dati aggiornati ogni 15 minuti da Firenze Parcheggi S.p.A.",
         "parcheggi": [
             ("Parterre", "43.7833,11.2667",
              "Il parcheggio Parterre si trova in Piazza della Libertà, uno dei più grandi di Firenze con 630 posti. "

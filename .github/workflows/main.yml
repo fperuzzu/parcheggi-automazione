@@ -2,8 +2,17 @@ name: Auto Update Parcheggi
 
 on:
   schedule:
-    - cron: '*/15 * * * *'   # ogni 15 minuti (GitHub può saltarne qualcuno di notte)
+    # Riserva: GitHub esegue i cron programmati in modo irregolare (in pratica 2-4 volte al giorno).
+    # La raccolta affidabile ogni 10 minuti la fa il Cloudflare Worker (cartella worker/).
+    - cron: '*/15 * * * *'
   workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: scraper
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -26,33 +35,27 @@ jobs:
           TURSO_URL:   ${{ secrets.TURSO_URL }}
           TURSO_TOKEN: ${{ secrets.TURSO_TOKEN }}
         run: |
+          # Lo storico è il vero patrimonio del progetto: si conserva per 2 anni.
+          # (La sitemap e le pagine SEO sono rigenerate 1 volta al giorno da genera_sito.yml,
+          #  non qui: un commit ogni 15 minuti faceva ripartire l'app Streamlit.)
           DAY=$(date +%u)
           HOUR=$(date +%H)
           if [ "$DAY" = "7" ] && [ "$HOUR" = "02" ]; then
-            python motore_db.py --pulisci --retention 30
+            python motore_db.py --pulisci --retention 730 --live-json live.json
           else
-            python motore_db.py
+            python motore_db.py --live-json live.json
           fi
 
-      - name: Aggiorna sitemap lastmod
+      # Fallback per il sito: l'ultimo snapshot finisce sul branch "live-data"
+      # (un solo commit, sovrascritto ogni volta) e il sito lo legge da
+      # raw.githubusercontent.com. Non tocca "main", quindi niente rebuild/redeploy.
+      - name: Pubblica live.json sul branch live-data
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          python3 - <<'PYEOF'
-          from datetime import datetime, timezone
-          now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S+00:00")
-          urls = ["https://parkpulse.it/", "https://parkpulse.it/bologna", "https://parkpulse.it/torino", "https://parkpulse.it/firenze"]
-          prio = ["1.0", "0.9", "0.9", "0.9"]
-          xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-          for u, p in zip(urls, prio):
-              xml += f'  <url><loc>{u}</loc><lastmod>{now}</lastmod><changefreq>always</changefreq><priority>{p}</priority></url>\n'
-          xml += '</urlset>'
-          open("sitemap.xml", "w").write(xml)
-          print("Sitemap aggiornata:", now)
-          PYEOF
-
-      - name: Commit sitemap aggiornata
-        run: |
-          git config user.name "ParkPulse Bot"
-          git config user.email "bot@parkpulse.it"
-          git add sitemap.xml
-          git diff --staged --quiet || git commit -m "chore: aggiorna sitemap lastmod"
-          git push
+          [ -s live.json ] || { echo "live.json assente"; exit 0; }
+          mkdir -p /tmp/live && cp live.json /tmp/live/ && cd /tmp/live
+          git init -q -b live-data
+          git add live.json
+          git -c user.name="ParkPulse Bot" -c user.email="bot@parkpulse.it" commit -qm "live $(date -u +%FT%TZ)"
+          git push -qf "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" live-data

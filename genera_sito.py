@@ -1,0 +1,1054 @@
+"""
+genera_sito.py — Pagine SEO, Osservatorio e Open Data dallo storico ParkPulse
+────────────────────────────────────────────────────────────────────────────
+Legge lo storico (Turso o SQLite locale), calcola per ogni parcheggio
+l'occupazione media per giorno della settimana e ora (ora italiana) e genera:
+
+  parcheggi/parcheggio-<nome>-<citta>.html   una pagina per parcheggio, con dati REALI
+  osservatorio/index.html                    classifiche e indici per città (pagina da citare)
+  data/parkpulse-stats.json                  open data aggregati (CC BY 4.0)
+  data/parkpulse-orari.csv                   occupazione media giorno × ora
+  sitemap.xml                                tutte le pagine
+  index.html, <città>/index.html             aggiorna numeri e blocchi automatici
+
+Uso:
+  python genera_sito.py                       # Turso (TURSO_URL / TURSO_TOKEN)
+  python genera_sito.py --sqlite file.db      # SQLite locale (test)
+  python genera_sito.py --out /tmp/prova      # scrive altrove (test)
+
+Nota sui timestamp: lo scraper salva in UTC; qui vengono convertiti in ora
+italiana (CET/CEST) direttamente in SQL.
+"""
+
+import argparse
+import csv
+import html
+import json
+import os
+import re
+import sqlite3
+import sys
+import unicodedata
+from datetime import date, datetime, timedelta, timezone
+
+SITE = "https://parkpulse.it"
+ANALISI = "https://parcheggi-automazione.streamlit.app"   # vecchia dashboard: analisi storica e CSV
+DONAZIONE = "https://paypal.me/parkpulse"
+TELEGRAM = "https://t.me/parkpulse_it_bot"
+EMAIL = "info@parkpulse.it"
+
+GIORNI_FINESTRA = 120      # giorni di storico usati per le statistiche
+MIN_RILEVAZIONI = 40       # sotto questa soglia non pubblichiamo la pagina del parcheggio
+MIN_N_ORA = 2              # rilevazioni minime perché una media oraria sia mostrata
+MIN_GIORNI = 3
+ATTIVO_ENTRO_GIORNI = 7    # parcheggi senza dati recenti sono considerati dismessi
+ORE_GRIGLIA = list(range(6, 24))
+ORE_GIORNO = range(8, 21)  # fascia 8:00–20:59 usata per medie e confronti
+
+GIORNI = ["Domenica", "Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato"]
+GIORNI_BREVI = ["Dom", "Lun", "Mar", "Mer", "Gio", "Ven", "Sab"]
+ORDINE_SETTIMANA = [1, 2, 3, 4, 5, 6, 0]
+FERIALI = [1, 2, 3, 4, 5]
+
+CITTA = {
+    "Bologna": {"slug": "bologna", "fonte": "Comune di Bologna — Open Data",
+                "fonte_url": "https://opendata.comune.bologna.it"},
+    "Torino": {"slug": "torino", "fonte": "5T Torino — Open Data",
+               "fonte_url": "https://opendata.5t.torino.it"},
+    "Firenze": {"slug": "firenze", "fonte": "Comune di Firenze — Open Data",
+                "fonte_url": "https://opendata.comune.fi.it"},
+}
+
+
+# ─────────────────────────────────────────────
+# SORGENTI DATI
+# ─────────────────────────────────────────────
+class SQLiteSource:
+    def __init__(self, path):
+        self.conn = sqlite3.connect(path)
+        self.conn.row_factory = sqlite3.Row
+
+    def query(self, sql, params=()):
+        return [dict(r) for r in self.conn.execute(sql, params)]
+
+
+class TursoSource:
+    def __init__(self, url, token):
+        import requests
+        self.requests = requests
+        self.base = url.replace("libsql://", "https://")
+        self.headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+
+    @staticmethod
+    def _val(v):
+        t, x = v.get("type"), v.get("value")
+        if t == "null" or x is None:
+            return None
+        if t == "integer":
+            return int(x)
+        if t == "float":
+            return float(x)
+        return x
+
+    def query(self, sql, params=()):
+        stmt = {"sql": sql}
+        if params:
+            stmt["args"] = [
+                {"type": "integer", "value": str(p)} if isinstance(p, int)
+                else {"type": "text", "value": str(p)}
+                for p in params
+            ]
+        r = self.requests.post(
+            f"{self.base}/v2/pipeline",
+            json={"requests": [{"type": "execute", "stmt": stmt}, {"type": "close"}]},
+            headers=self.headers, timeout=120,
+        )
+        r.raise_for_status()
+        res = r.json()["results"][0]
+        if res.get("type") == "error":
+            raise RuntimeError(res.get("error"))
+        data = res["response"]["result"]
+        cols = [c["name"] for c in data["cols"]]
+        return [dict(zip(cols, (self._val(v) for v in row))) for row in data["rows"]]
+
+
+# ─────────────────────────────────────────────
+# FUSO ORARIO — UTC → ora italiana in SQL
+# ─────────────────────────────────────────────
+def _ultima_domenica(anno, mese):
+    d = date(anno, mese, 31)
+    return d - timedelta(days=(d.weekday() + 1) % 7)
+
+
+def espressione_ora_locale(anni):
+    """Espressione SQL che converte `timestamp` (UTC) in ora italiana."""
+    casi = []
+    for a in sorted(anni):
+        inizio = f"{_ultima_domenica(a, 3)} 01:00:00"
+        fine = f"{_ultima_domenica(a, 10)} 01:00:00"
+        casi.append(f"(timestamp >= '{inizio}' AND timestamp < '{fine}')")
+    cond = " OR ".join(casi) or "0"
+    return f"datetime(timestamp, CASE WHEN {cond} THEN '+2 hours' ELSE '+1 hours' END)"
+
+
+# ─────────────────────────────────────────────
+# UTILITY
+# ─────────────────────────────────────────────
+SIGLE = {"FS", "CTO", "SMN", "VIII", "II", "III", "IV", "XX", "XXV"}
+
+
+def nome_leggibile(nome):
+    if not nome.isupper():
+        return nome
+    parole = []
+    for p in nome.split(" "):
+        if p in SIGLE:
+            parole.append(p)
+        elif "'" in p:
+            a, b = p.split("'", 1)
+            parole.append(a.capitalize() + "'" + b.capitalize())
+        else:
+            # "S.CARLO" → "S.Carlo"
+            parole.append(".".join(x.capitalize() for x in p.split(".")))
+    return " ".join(parole)
+
+
+def slugify(testo):
+    t = unicodedata.normalize("NFKD", testo).encode("ascii", "ignore").decode()
+    t = re.sub(r"[^a-zA-Z0-9]+", "-", t).strip("-").lower()
+    return re.sub(r"-+", "-", t)
+
+
+def slug_parcheggio(citta, nome):
+    s = slugify(nome)
+    if not s.startswith("parcheggio"):
+        s = "parcheggio-" + s
+    return f"{s}-{CITTA[citta]['slug']}"
+
+
+def e(x):
+    return html.escape(str(x), quote=True)
+
+
+def num(n):
+    return f"{int(n):,}".replace(",", ".")
+
+
+def giorno_art(d):
+    """0 → 'la domenica', 1 → 'il lunedì'"""
+    return ("la " if d == 0 else "il ") + GIORNI[d].lower()
+
+
+def ora(h):
+    return f"{h:02d}:00"
+
+
+def livello(occ):
+    if occ is None:
+        return "nd", "n.d."
+    if occ < 60:
+        return "facile", "Facile"
+    if occ < 85:
+        return "medio", "Medio"
+    return "difficile", "Difficile"
+
+
+def colore_cella(occ):
+    """Scala verde → giallo → rosso coerente con la dashboard."""
+    if occ is None:
+        return "transparent"
+    stops = [(0, (10, 158, 110)), (60, (240, 190, 40)), (85, (240, 120, 30)), (100, (210, 50, 50))]
+    for (a, ca), (b, cb) in zip(stops, stops[1:]):
+        if occ <= b:
+            t = (occ - a) / (b - a) if b > a else 0
+            c = [round(ca[i] + (cb[i] - ca[i]) * max(0, min(1, t))) for i in range(3)]
+            return f"rgb({c[0]},{c[1]},{c[2]})"
+    return "rgb(210,50,50)"
+
+
+# ─────────────────────────────────────────────
+# CARICAMENTO E CALCOLO
+# ─────────────────────────────────────────────
+def carica(src, oggi_utc):
+    inizio = (oggi_utc - timedelta(days=GIORNI_FINESTRA)).strftime("%Y-%m-%d %H:%M:%S")
+    anni = {oggi_utc.year - 1, oggi_utc.year}
+    loc = espressione_ora_locale(anni)
+
+    griglia = src.query(f"""
+        SELECT citta, nome,
+               CAST(strftime('%w', lt) AS INTEGER) AS dow,
+               CAST(strftime('%H', lt) AS INTEGER) AS h,
+               AVG(1.0 - 1.0 * liberi / totali) AS occ,
+               SUM(CASE WHEN 1.0 * liberi / totali <= 0.05 THEN 1 ELSE 0 END) AS pieni,
+               COUNT(*) AS n
+        FROM (SELECT citta, nome, liberi, totali, {loc} AS lt
+              FROM storico
+              WHERE totali > 0 AND liberi IS NOT NULL AND liberi <= totali AND timestamp >= ?)
+        GROUP BY citta, nome, dow, h
+    """, (inizio,))
+
+    sintesi = src.query("""
+        SELECT citta, nome, COUNT(*) AS n, MIN(timestamp) AS primo, MAX(timestamp) AS ultimo,
+               MAX(totali) AS totali, COUNT(DISTINCT substr(timestamp, 1, 10)) AS giorni
+        FROM storico
+        WHERE totali > 0 AND timestamp >= ?
+        GROUP BY citta, nome
+    """, (inizio,))
+
+    tot = src.query("SELECT COUNT(*) AS n, MIN(timestamp) AS primo FROM storico")[0]
+
+    try:
+        info = src.query("SELECT citta, nome, lat, lon, totali FROM parcheggi_info")
+    except Exception:
+        info = []
+
+    return griglia, sintesi, tot, info
+
+
+def media_pesata(celle, min_n=1):
+    n = sum(c["n"] for c in celle)
+    if not n or n < min_n:
+        return None
+    return sum(c["occ"] * c["n"] for c in celle) / n
+
+
+def profilo_orario(grid, dows):
+    """Occupazione media per ora (0–23) sui giorni indicati; None se dati insufficienti."""
+    out = []
+    for h in range(24):
+        m = media_pesata([grid[(d, h)] for d in dows if (d, h) in grid], MIN_N_ORA)
+        out.append(round(m, 1) if m is not None else None)
+    return out
+
+
+def calcola(griglia, sintesi, info, oggi_utc):
+    """Restituisce (parcheggi con statistiche sufficienti, catalogo di tutti i parcheggi attivi)."""
+    limite_attivo = (oggi_utc - timedelta(days=ATTIVO_ENTRO_GIORNI)).strftime("%Y-%m-%d")
+    info_map = {(r["citta"], r["nome"]): r for r in info}
+    celle = {}
+    for r in griglia:
+        celle.setdefault((r["citta"], r["nome"]), []).append(
+            {"dow": int(r["dow"]), "h": int(r["h"]), "occ": float(r["occ"]) * 100,
+             "pieni": int(r["pieni"]), "n": int(r["n"])})
+
+    parcheggi, catalogo = [], {c: [] for c in CITTA}
+    for s in sintesi:
+        chiave = (s["citta"], s["nome"])
+        if s["citta"] not in CITTA or chiave not in celle:
+            continue
+        if str(s["ultimo"])[:10] < limite_attivo:
+            continue
+        cc = celle[chiave]
+        grid = {(c["dow"], c["h"]): c for c in cc}
+        inf = info_map.get(chiave, {})
+        voce = {
+            "nome": s["nome"], "nome_leggibile": nome_leggibile(s["nome"]), "slug": None,
+            "posti": int(inf.get("totali") or s["totali"]),
+            "lat": inf.get("lat"), "lon": inf.get("lon"),
+            "f": profilo_orario(grid, FERIALI), "we": profilo_orario(grid, [6, 0]),
+        }
+        catalogo[s["citta"]].append(voce)
+        if int(s["n"]) < MIN_RILEVAZIONI or int(s["giorni"]) < MIN_GIORNI:
+            continue
+        voce["slug"] = slug_parcheggio(s["citta"], s["nome"])
+
+        def media(dows, ore=ORE_GIORNO):
+            return media_pesata([grid[(d, h)] for d in dows for h in ore if (d, h) in grid])
+
+        def picco_e_minimo(dows):
+            per_ora = []
+            for h in ORE_GIORNO:
+                m = media_pesata([grid[(d, h)] for d in dows if (d, h) in grid], MIN_N_ORA)
+                if m is not None:
+                    per_ora.append((h, m))
+            if not per_ora:
+                return None, None
+            return max(per_ora, key=lambda x: x[1]), min(per_ora, key=lambda x: x[1])
+
+        profili = {}
+        for chiave_p, dows in (("feriali", FERIALI), ("sabato", [6]), ("domenica", [0])):
+            pk, mn = picco_e_minimo(dows)
+            profili[chiave_p] = {"media": media(dows), "picco": pk, "minimo": mn}
+
+        # Giorno più critico (media 8–20)
+        per_giorno = [(d, media([d])) for d in range(7)]
+        per_giorno = [x for x in per_giorno if x[1] is not None]
+        giorno_critico = max(per_giorno, key=lambda x: x[1]) if per_giorno else None
+
+        n_tot = sum(c["n"] for c in cc)
+        pieni_tot = sum(c["pieni"] for c in cc)
+
+        # Orari consigliati nei feriali: ore 7–21 con occupazione < 70%
+        consigliati = []
+        for h in range(7, 22):
+            m = media_pesata([grid[(d, h)] for d in FERIALI if (d, h) in grid], MIN_N_ORA)
+            if m is not None and m < 70:
+                consigliati.append(h)
+
+        parcheggi.append({
+            "citta": s["citta"],
+            "nome": s["nome"],
+            "nome_leggibile": nome_leggibile(s["nome"]),
+            "slug": slug_parcheggio(s["citta"], s["nome"]),
+            "totali": int(inf.get("totali") or s["totali"]),
+            "lat": inf.get("lat"), "lon": inf.get("lon"),
+            "rilevazioni": int(s["n"]),
+            "giorni": int(s["giorni"]),
+            "dal": str(s["primo"])[:10],
+            "ultimo": str(s["ultimo"]),
+            "grid": grid,
+            "media_feriale": profili["feriali"]["media"],
+            "media_settimana": media(range(7)),
+            "profili": profili,
+            "giorno_critico": giorno_critico,
+            "pct_pieno": pieni_tot / n_tot * 100 if n_tot else 0,
+            "consigliati": consigliati,
+            "profilo_f": voce["f"], "profilo_we": voce["we"],
+        })
+
+    parcheggi.sort(key=lambda p: (p["citta"], -(p["media_feriale"] or 0)))
+    for c in catalogo:
+        catalogo[c].sort(key=lambda v: v["nome_leggibile"])
+    return parcheggi, catalogo
+
+
+def fasce(ore):
+    """[7,8,9,13,14] → '7:00–10:00, 13:00–15:00'"""
+    if not ore:
+        return ""
+    gruppi, start, prev = [], ore[0], ore[0]
+    for h in ore[1:]:
+        if h != prev + 1:
+            gruppi.append((start, prev))
+            start = h
+        prev = h
+    gruppi.append((start, prev))
+    return ", ".join(f"{a}:00–{b + 1}:00" for a, b in gruppi)
+
+
+def frasi_parcheggio(p):
+    nome = p["nome_leggibile"]
+    out = []
+    f = p["profili"]["feriali"]
+    if f["picco"]:
+        out.append(
+            f"Nei giorni feriali il parcheggio {nome} è più pieno verso le <strong>{ora(f['picco'][0])}</strong> "
+            f"(occupazione media {f['picco'][1]:.0f}%), mentre tra le 8 e le 21 il momento più tranquillo "
+            f"è verso le <strong>{ora(f['minimo'][0])}</strong> ({f['minimo'][1]:.0f}%).")
+    sa = p["profili"]["sabato"]
+    if sa["picco"]:
+        out.append(f"Il sabato il picco è alle <strong>{ora(sa['picco'][0])}</strong> "
+                   f"({sa['picco'][1]:.0f}%); la domenica l'occupazione media in giornata è "
+                   f"{(p['profili']['domenica']['media'] or 0):.0f}%.")
+    if p["giorno_critico"]:
+        out.append(f"Il giorno più difficile è <strong>{giorno_art(p['giorno_critico'][0])}</strong> "
+                   f"(media {p['giorno_critico'][1]:.0f}% tra le 8 e le 21).")
+    if p["pct_pieno"] >= 1:
+        out.append(f"Negli ultimi {p['giorni']} giorni è risultato pieno o quasi (≤5% posti liberi) "
+                   f"nel <strong>{p['pct_pieno']:.0f}%</strong> delle rilevazioni.")
+    else:
+        out.append(f"Negli ultimi {p['giorni']} giorni non è praticamente mai risultato pieno.")
+    if p["consigliati"]:
+        out.append(f"Nei feriali trovi posto più facilmente nelle fasce <strong>{fasce(p['consigliati'])}</strong>.")
+    else:
+        out.append("Nei feriali è spesso molto occupato in tutta la giornata: conviene "
+                   "controllare la disponibilità in tempo reale prima di partire.")
+    return out
+
+
+# ─────────────────────────────────────────────
+# TEMPLATE HTML (stile in assets/style.css, logica live in assets/app.js)
+# ─────────────────────────────────────────────
+def _versione(path):
+    """Hash breve del file, per forzare l'aggiornamento della cache del browser."""
+    try:
+        import hashlib
+        with open(path, "rb") as f:
+            return hashlib.sha1(f.read()).hexdigest()[:8]
+    except OSError:
+        return "1"
+
+
+V_CSS = _versione(os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "style.css"))
+V_JS = _versione(os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "app.js"))
+
+FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
+         '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
+         '<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">')
+
+GA = ('<script async src="https://www.googletagmanager.com/gtag/js?id=G-H5D1JNW6R1"></script>'
+      "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
+      "gtag('js',new Date());gtag('config','G-H5D1JNW6R1');</script>")
+
+
+def nav(attiva=""):
+    voci = [("/bologna/", "Bologna", "Bologna"), ("/torino/", "Torino", "Torino"),
+            ("/firenze/", "Firenze", "Firenze"), ("/osservatorio/", "Osservatorio", "Dati")]
+    corrente = ' aria-current="page"'
+    links = "".join(
+        f'<a href="{u}"{corrente if attiva == t else ""}><span class="lg">{t}</span><span class="sm">{breve}</span></a>'
+        if t != breve else f'<a href="{u}"{corrente if attiva == t else ""}>{t}</a>'
+        for u, t, breve in voci)
+    return f'<nav class="topnav"><a class="logo" href="/">🅿 ParkPulse</a><div class="nav-links">{links}</div></nav>'
+
+
+def pagina(titolo, descrizione, canonical, corpo, jsonld=(), body_attrs="", attiva="", stretta=False):
+    ld = "".join(f'<script type="application/ld+json">{json.dumps(j, ensure_ascii=False)}</script>' for j in jsonld)
+    return f"""<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>{e(titolo)}</title>
+<meta name="description" content="{e(descrizione)}">
+<link rel="canonical" href="{e(canonical)}">
+<meta property="og:title" content="{e(titolo)}">
+<meta property="og:description" content="{e(descrizione)}">
+<meta property="og:url" content="{e(canonical)}">
+<meta property="og:type" content="website">
+<meta property="og:image" content="{SITE}/icons/icon-512.png">
+<meta property="og:locale" content="it_IT">
+<meta name="theme-color" content="#ff8c00">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="manifest" href="/manifest.json">
+{FONTS}
+<link rel="stylesheet" href="/assets/style.css?v={V_CSS}">
+{GA}
+{ld}
+</head>
+<body {body_attrs}>
+{nav(attiva)}
+<main{' class="narrow"' if stretta else ''}>
+{corpo}
+</main>
+<footer>
+  <p>© {date.today().year} ParkPulse — progetto indipendente · Dati open data di
+  <a href="{CITTA['Bologna']['fonte_url']}">Comune di Bologna</a>,
+  <a href="{CITTA['Torino']['fonte_url']}">5T Torino</a>,
+  <a href="{CITTA['Firenze']['fonte_url']}">Comune di Firenze</a></p>
+  <p><a href="/osservatorio/">Osservatorio</a> · <a href="/osservatorio/#metodo">Metodologia</a> ·
+  <a href="/data/parkpulse-stats.json">Open data</a> · <a href="{ANALISI}">Analisi storica e CSV</a> ·
+  <a href="{TELEGRAM}" data-ev="telegram_click">Telegram</a> · <a href="mailto:{EMAIL}">{EMAIL}</a> ·
+  <a href="{DONAZIONE}/3EUR" data-ev="donazione_click">Sostieni il progetto</a></p>
+</footer>
+<script src="/assets/app.js?v={V_JS}" defer></script>
+</body>
+</html>
+"""
+
+
+def box_sostegno(contesto="", compatto=False):
+    if compatto:
+        return f"""
+<section class="support compact">
+  <p><b class="accent">Trovato posto?</b> ParkPulse è gratuito, indipendente e senza pubblicità. {contesto}Un caffè ci aiuta a pagare server e database.</p>
+  <div class="cta-row" style="margin:0">
+    <a class="cta" href="{DONAZIONE}/3EUR" data-ev="donazione_click">☕ Offri 3 €</a>
+    <a class="cta tg" href="{TELEGRAM}" data-ev="telegram_click">✈️ Telegram</a>
+  </div>
+</section>"""
+    return f"""
+<section class="support">
+  <h2>☕ ParkPulse è gratuito, indipendente e senza pubblicità</h2>
+  <p>Raccogliamo e analizziamo i dati ufficiali tutto il giorno, tutti i giorni. {contesto}Se ti ha fatto
+  risparmiare anche solo un giro dell'isolato, puoi aiutarci a coprire i costi di server e database.</p>
+  <div class="cta-row">
+    <a class="cta" href="{DONAZIONE}/3EUR" data-ev="donazione_click">Offrimi un caffè · 3 €</a>
+    <a class="cta sec" href="{DONAZIONE}/10EUR" data-ev="donazione_click">Sostieni con 10 €</a>
+    <a class="cta tg" href="{TELEGRAM}" data-ev="telegram_click">✈️ Aggiornamenti su Telegram</a>
+  </div>
+</section>"""
+
+
+def tabella_heat(p):
+    righe = []
+    testa = "".join(f"<th>{h}</th>" for h in ORE_GRIGLIA)
+    for d in ORDINE_SETTIMANA:
+        celle = []
+        for h in ORE_GRIGLIA:
+            c = p["grid"].get((d, h))
+            if not c or c["n"] < MIN_N_ORA:
+                celle.append('<td class="nd">·</td>')
+            else:
+                o = c["occ"]
+                celle.append(f'<td style="background:{colore_cella(o)}" '
+                             f'title="{GIORNI[d]} {ora(h)}: {o:.0f}% occupato">{o:.0f}</td>')
+        righe.append(f'<tr><th class="d" scope="row">{GIORNI_BREVI[d]}</th>{"".join(celle)}</tr>')
+    return f"""
+<div class="heat-wrap"><table class="heat">
+<caption class="note" style="caption-side:bottom;text-align:left;padding:.3rem .5rem">
+Occupazione media (%) per giorno e ora — ora italiana, ultimi {p['giorni']} giorni</caption>
+<thead><tr><th></th>{testa}</tr></thead>
+<tbody>{''.join(righe)}</tbody></table></div>
+<div class="legend"><span>libero</span><span class="grad"></span><span>pieno</span></div>"""
+
+
+def grafico_profilo(valori, titolo):
+    barre, ore = [], []
+    for h in ORE_GRIGLIA:
+        v = valori[h]
+        if v is None:
+            barre.append('<div class="vuoto" style="height:4%" title="dati insufficienti"></div>')
+        else:
+            barre.append(f'<div style="height:{max(3, v):.0f}%;background:{colore_cella(v)}" '
+                         f'title="{ora(h)}: {v:.0f}% occupato"></div>')
+        ore.append(f"<span>{h if h % 3 == 0 else ''}</span>")
+    return (f'<h3>{titolo}</h3><div class="profilo" role="img" aria-label="{e(titolo)}: occupazione media per ora">'
+            f'{"".join(barre)}</div><div class="profilo-ore">{"".join(ore)}</div>')
+
+
+def sezione_orari(p):
+    """Griglia giorno×ora se abbastanza piena, altrimenti profilo orario feriali/weekend."""
+    piene = sum(1 for d in range(7) for h in ORE_GRIGLIA
+                if (d, h) in p["grid"] and p["grid"][(d, h)]["n"] >= MIN_N_ORA)
+    if piene >= 0.6 * 7 * len(ORE_GRIGLIA):
+        return "<h2>Occupazione per giorno e ora</h2>" + tabella_heat(p)
+    return ("<h2>Occupazione media per ora</h2>"
+            + grafico_profilo(p["profilo_f"], "Giorni feriali")
+            + grafico_profilo(p["profilo_we"], "Sabato e domenica")
+            + '<p class="note">Ora italiana. Il dettaglio giorno per giorno comparirà con l\'aumentare dei dati raccolti.</p>')
+
+
+def genera_pagina_parcheggio(p, fratelli, oggi):
+    c = p["citta"]
+    nome = p["nome_leggibile"]
+    url = f"{SITE}/parcheggi/{p['slug']}"
+    fer = p["profili"]["feriali"]
+    cls, _ = livello(p["media_feriale"])
+    titolo = f"Parcheggio {nome} {c}: posti liberi adesso e orari migliori | ParkPulse"
+    if fer["picco"] and fer["minimo"]:
+        descr = (f"Posti liberi in tempo reale al parcheggio {nome} di {c}. Ora di punta nei feriali "
+                 f"{ora(fer['picco'][0])} ({fer['picco'][1]:.0f}%), più libero verso le {ora(fer['minimo'][0])}. "
+                 f"{num(p['totali'])} posti, dati ufficiali.")
+    else:
+        descr = f"Posti liberi in tempo reale e orari migliori al parcheggio {nome} di {c}. Dati ufficiali."
+
+    naviga = ""
+    if p["lat"] and p["lon"]:
+        g = f"https://www.google.com/maps/dir/?api=1&destination={p['lat']},{p['lon']}&travelmode=driving"
+        w = f"https://waze.com/ul?ll={p['lat']},{p['lon']}&navigate=yes"
+        naviga = (f'<a class="cta" href="{g}" data-ev="naviga_maps">Naviga con Google Maps</a>'
+                  f'<a class="cta sec" href="{w}" data-ev="naviga_waze">Waze</a>')
+
+    altri = "".join(
+        f'<a href="/parcheggi/{f["slug"]}"><span>{e(f["nome_leggibile"])}</span>'
+        f'<span class="{livello(f["media_feriale"])[0]}">{(f["media_feriale"] or 0):.0f}%</span></a>'
+        for f in fratelli if f["slug"] != p["slug"])
+
+    faq = [
+        (f"A che ora è più facile trovare posto al parcheggio {nome}?",
+         (f"Nei giorni feriali, tra le 8 e le 21, il momento più tranquillo è verso le {ora(fer['minimo'][0])} "
+          f"con un'occupazione media del {fer['minimo'][1]:.0f}%."
+          + (f" Le fasce più favorevoli sono {fasce(p['consigliati'])}." if p['consigliati'] else ""))
+         if fer["minimo"] else "Controlla i posti liberi in tempo reale su ParkPulse prima di partire."),
+        (f"Quando è più pieno il parcheggio {nome}?",
+         (f"Il picco nei feriali è verso le {ora(fer['picco'][0])} ({fer['picco'][1]:.0f}% di occupazione media)"
+          + (f"; il giorno più difficile è {giorno_art(p['giorno_critico'][0])}." if p['giorno_critico'] else "."))
+         if fer["picco"] else "Non ci sono ancora abbastanza dati per indicarlo."),
+        (f"Quanti posti ha il parcheggio {nome} di {c}?",
+         f"Il parcheggio {nome} ha {num(p['totali'])} posti auto secondo i dati ufficiali."),
+        (f"Come vedere quanti posti liberi ci sono adesso al parcheggio {nome}?",
+         f"Questa pagina mostra i posti liberi in tempo reale, presi dalle fonti ufficiali. "
+         f"Nella pagina Parcheggi {c} di ParkPulse trovi tutti i parcheggi della città ordinati per posti liberi o per distanza."),
+    ]
+    faq_html = "".join(f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in faq)
+
+    corpo = f"""
+<div class="crumbs"><a href="/">ParkPulse</a> › <a href="/{CITTA[c]['slug']}/">Parcheggi {c}</a> › {e(nome)}</div>
+<h1>Parcheggio {e(nome)}, {c}</h1>
+<p class="lead">{num(p['totali'])} posti · posti liberi in tempo reale e orari migliori, dai dati ufficiali di {e(CITTA[c]['fonte'])}.</p>
+<div id="live-park" class="live-park" aria-live="polite"><span class="skeleton">Carico i posti liberi in tempo reale…</span></div>
+<div class="cta-row">{naviga}<a class="cta sec" href="/{CITTA[c]['slug']}/">Tutti i parcheggi di {c}</a></div>
+
+<h2>Quando conviene andare</h2>
+<div class="kpis">
+  <div class="kpi"><div class="v {cls}">{(p['media_feriale'] or 0):.0f}%</div><div class="l">occupazione media nei feriali (8–21)</div></div>
+  <div class="kpi"><div class="v">{ora(fer['picco'][0]) if fer['picco'] else '—'}</div><div class="l">ora di punta nei feriali</div></div>
+  <div class="kpi"><div class="v">{ora(fer['minimo'][0]) if fer['minimo'] else '—'}</div><div class="l">ora più tranquilla (8–21)</div></div>
+  <div class="kpi"><div class="v">{p['pct_pieno']:.0f}%</div><div class="l">rilevazioni con parcheggio pieno</div></div>
+</div>
+<div class="box" style="margin-top:.8rem">{''.join(f'<p>{x}</p>' for x in frasi_parcheggio(p))}
+<p class="note">Calcolato su {num(p['rilevazioni'])} rilevazioni negli ultimi {p['giorni']} giorni · aggiornato il {oggi.strftime('%d/%m/%Y')}</p></div>
+
+{sezione_orari(p)}
+
+<h2>Domande frequenti</h2>
+<div class="faq">{faq_html}</div>
+
+{'<h2>Altri parcheggi a ' + c + '</h2><p class="note" style="margin-bottom:.6rem">Occupazione media nei feriali, 8–21</p><div class="list">' + altri + '</div>' if altri else ''}
+<p style="margin-top:1rem"><a href="/osservatorio/#{CITTA[c]['slug']}">Classifica dei parcheggi di {c} →</a></p>
+{box_sostegno()}
+"""
+    jsonld = [
+        {"@context": "https://schema.org", "@type": "ParkingFacility", "name": f"Parcheggio {nome}",
+         "url": url,
+         "address": {"@type": "PostalAddress", "addressLocality": c, "addressCountry": "IT"},
+         **({"geo": {"@type": "GeoCoordinates", "latitude": p["lat"], "longitude": p["lon"]}} if p["lat"] else {}),
+         "amenityFeature": {"@type": "LocationFeatureSpecification", "name": "Posti auto", "value": p["totali"]}},
+        {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "ParkPulse", "item": SITE + "/"},
+            {"@type": "ListItem", "position": 2, "name": f"Parcheggi {c}", "item": f"{SITE}/{CITTA[c]['slug']}/"},
+            {"@type": "ListItem", "position": 3, "name": f"Parcheggio {nome}", "item": url}]},
+        {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]},
+    ]
+    attrs = f'data-page="parcheggio" data-citta="{e(c)}" data-nome="{e(p["nome"])}"'
+    return pagina(titolo, descr, url, corpo, jsonld, attrs, attiva=c, stretta=True)
+
+
+def indice_citta(lista):
+    """Indice di saturazione: occupazione media feriale 8–21 pesata sulla capacità."""
+    v = [(p["media_feriale"], p["totali"]) for p in lista if p["media_feriale"] is not None]
+    if not v:
+        return None
+    return sum(o * t for o, t in v) / sum(t for _, t in v)
+
+
+def ora_critica_citta(lista):
+    best = None
+    for d in FERIALI + [6, 0]:
+        for h in ORE_GIORNO:
+            vals = [(p["grid"][(d, h)]["occ"], p["totali"]) for p in lista
+                    if (d, h) in p["grid"] and p["grid"][(d, h)]["n"] >= MIN_N_ORA]
+            if len(vals) < max(1, len(lista) // 2):
+                continue
+            m = sum(o * t for o, t in vals) / sum(t for _, t in vals)
+            if best is None or m > best[2]:
+                best = (d, h, m)
+    return best
+
+
+def tabella_classifica(lista):
+    righe = []
+    for i, p in enumerate(lista, 1):
+        fer = p["profili"]["feriali"]
+        cls, _ = livello(p["media_feriale"])
+        righe.append(
+            f"<tr><td class='n'>{i}</td>"
+            f"<td><a href='/parcheggi/{p['slug']}'>{e(p['nome_leggibile'])}</a></td>"
+            f"<td class='n'>{num(p['totali'])}</td>"
+            f"<td class='n'><span class='pill {cls}'>{(p['media_feriale'] or 0):.0f}%</span></td>"
+            f"<td class='n'>{ora(fer['picco'][0]) if fer['picco'] else '—'}</td>"
+            f"<td class='n'>{p['pct_pieno']:.0f}%</td>"
+            f"<td>{fasce(p['consigliati']) or '<span class=note>spesso pieno</span>'}</td></tr>")
+    return f"""<div class="rank-wrap"><table class="rank">
+<thead><tr><th>#</th><th>Parcheggio</th><th>Posti</th><th>Occ. media</th><th>Ora di punta</th><th>Pieno</th><th>Quando andare (feriali)</th></tr></thead>
+<tbody>{''.join(righe)}</tbody></table></div>"""
+
+
+def genera_osservatorio(parcheggi, tot, oggi):
+    per_citta = {c: [p for p in parcheggi if p["citta"] == c] for c in CITTA}
+    sezioni, riassunto = [], []
+    for c, lista in per_citta.items():
+        if not lista:
+            continue
+        idx = indice_citta(lista)
+        crit = ora_critica_citta(lista)
+        top = lista[0]
+        posti = sum(p["totali"] for p in lista)
+        cls, _ = livello(idx)
+        riassunto.append(f"""<div class="kpi"><div class="l">{c}</div>
+<div class="v {cls}">{idx:.0f}%</div><div class="l">indice di saturazione · {len(lista)} parcheggi</div></div>""")
+        crit_txt = (f"Il momento più critico in città è <strong>{giorno_art(crit[0])} alle {ora(crit[1])}</strong> "
+                    f"({crit[2]:.0f}% di occupazione media pesata). ") if crit else ""
+        sezioni.append(f"""
+<h2 id="{CITTA[c]['slug']}">{c}</h2>
+<p>A {c} ParkPulse analizza <strong>{len(lista)} parcheggi</strong> per <strong>{num(posti)} posti</strong>.
+L'indice di saturazione nei giorni feriali è del <strong>{idx:.0f}%</strong>. {crit_txt}
+Il parcheggio più sotto pressione è <a href="/parcheggi/{top['slug']}">{e(top['nome_leggibile'])}</a>
+({(top['media_feriale'] or 0):.0f}% di occupazione media, pieno nel {top['pct_pieno']:.0f}% delle rilevazioni).</p>
+<div style="margin-top:.8rem">{tabella_classifica(lista)}</div>
+<p class="note" style="margin-top:.4rem">Fonte: {e(CITTA[c]['fonte'])}. <a href="/{CITTA[c]['slug']}/">Posti liberi adesso a {c} →</a></p>""")
+
+    dal = str(tot.get("primo") or "")[:10]
+    dal_txt = datetime.strptime(dal, "%Y-%m-%d").strftime("%d/%m/%Y") if dal else "—"
+    titolo = "Osservatorio parcheggi Bologna, Torino e Firenze — dati e classifiche | ParkPulse"
+    descr = ("Quanto sono pieni i parcheggi di Bologna, Torino e Firenze? Indice di saturazione, "
+             "classifiche, ore di punta e orari migliori calcolati su dati ufficiali. Open data CC BY 4.0.")
+    corpo = f"""
+<span class="tag">Osservatorio · aggiornato il {oggi.strftime('%d/%m/%Y')}</span>
+<h1>Osservatorio ParkPulse sui parcheggi urbani</h1>
+<p class="lead">Quanto sono pieni i parcheggi in struttura di Bologna, Torino e Firenze, a che ora e in quali giorni.
+Statistiche indipendenti calcolate su <strong>{num(tot['n'])} rilevazioni</strong> raccolte dal {dal_txt}
+dalle fonti open data ufficiali, aggiornate ogni giorno.</p>
+<div class="kpis">{''.join(riassunto)}</div>
+<p class="note" style="margin-top:.5rem">Indice di saturazione = occupazione media nei giorni feriali tra le 8 e le 21,
+pesata sul numero di posti di ciascun parcheggio. Ultimi {GIORNI_FINESTRA} giorni.</p>
+{''.join(sezioni)}
+
+<h2 id="metodo">Metodologia</h2>
+<div class="box">
+<p>ParkPulse interroga regolarmente le API open data ufficiali e registra posti liberi e posti totali
+di ciascun parcheggio. L'<strong>occupazione</strong> è 1 − posti liberi / posti totali. Le medie per giorno e ora sono
+calcolate sugli ultimi {GIORNI_FINESTRA} giorni, in ora italiana; una media è mostrata solo se si basa su almeno
+{MIN_N_ORA} rilevazioni. Un parcheggio è considerato <strong>pieno</strong> quando ha il 5% o meno di posti liberi.
+Sono esclusi i parcheggi con meno di {MIN_RILEVAZIONI} rilevazioni o senza dati negli ultimi {ATTIVO_ENTRO_GIORNI} giorni
+e le rilevazioni incoerenti (posti liberi negativi o superiori al totale).</p>
+<p>Per Firenze l'API non fornisce la capacità: usiamo la capienza dichiarata dal gestore; i parcheggi con capienza
+non nota non sono inclusi. Eventi, chiusure e guasti dei sensori possono influire sui dati.</p>
+</div>
+
+<h2 id="dati">Dati aperti e come citarci</h2>
+<div class="box">
+<p>I dati aggregati sono liberamente riutilizzabili con licenza
+<a href="https://creativecommons.org/licenses/by/4.0/deed.it">CC BY 4.0</a>:
+<a href="/data/parkpulse-stats.json">parkpulse-stats.json</a> ·
+<a href="/data/parkpulse-orari.csv">parkpulse-orari.csv</a> (occupazione media giorno × ora per parcheggio).</p>
+<p>Citazione suggerita: <em>“Fonte: Osservatorio ParkPulse (parkpulse.it) su dati open data di Comune di Bologna,
+5T Torino e Comune di Firenze”</em>.</p>
+<p>Giornalisti, ricercatori, aziende e amministrazioni: per serie storiche complete, analisi su misura o accesso API
+scrivete a <a href="mailto:{EMAIL}?subject=Osservatorio%20ParkPulse">{EMAIL}</a>.</p>
+</div>
+{box_sostegno("L'osservatorio è e resterà gratuito. ")}
+"""
+    jsonld = [{
+        "@context": "https://schema.org", "@type": "Dataset",
+        "name": "Osservatorio ParkPulse — occupazione dei parcheggi di Bologna, Torino e Firenze",
+        "description": descr, "url": f"{SITE}/osservatorio/",
+        "license": "https://creativecommons.org/licenses/by/4.0/",
+        "isAccessibleForFree": True, "inLanguage": "it",
+        **({"temporalCoverage": f"{dal}/{oggi.isoformat()}"} if dal else {}),
+        "spatialCoverage": [{"@type": "Place", "name": c} for c in CITTA],
+        "creator": {"@type": "Organization", "name": "ParkPulse", "url": SITE},
+        "dateModified": oggi.isoformat(),
+        "distribution": [
+            {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": f"{SITE}/data/parkpulse-stats.json"},
+            {"@type": "DataDownload", "encodingFormat": "text/csv", "contentUrl": f"{SITE}/data/parkpulse-orari.csv"}],
+    }]
+    return pagina(titolo, descr, f"{SITE}/osservatorio/", corpo, jsonld, 'data-page="osservatorio"',
+                  attiva="Osservatorio", stretta=True)
+
+
+def genera_citta(c, stats, catalogo_c, oggi):
+    slug = CITTA[c]["slug"]
+    url = f"{SITE}/{slug}/"
+    n_cat = len(catalogo_c)
+    posti = sum(v["posti"] for v in catalogo_c)
+    titolo = f"Parcheggi {c} liberi adesso — posti disponibili in tempo reale | ParkPulse"
+    descr = (f"Quanti posti liberi ci sono adesso nei parcheggi di {c}? "
+             + (f"{n_cat} parcheggi e {num(posti)} posti " if n_cat else "Tutti i parcheggi in struttura ")
+             + "in tempo reale da fonti ufficiali, ordinati per disponibilità o distanza, con navigazione in un tocco. Gratis.")
+
+    # Lista iniziale (visibile anche senza JavaScript e ai motori di ricerca); app.js la sostituisce con i dati live
+    if catalogo_c:
+        iniziale = "".join(
+            f'<article class="park"><div class="park-main"><h3>'
+            + (f'<a href="/parcheggi/{v["slug"]}">{e(v["nome_leggibile"])}</a>' if v["slug"] else e(v["nome_leggibile"]))
+            + f'</h3><div class="park-meta">{num(v["posti"])} posti</div></div>'
+              f'<div class="park-side"><div class="free skeleton">…</div></div></article>'
+            for v in catalogo_c)
+    else:
+        iniziale = '<p class="skeleton">Carico i posti liberi in tempo reale…</p>'
+
+    seo = ""
+    if stats:
+        idx = indice_citta(stats)
+        crit = ora_critica_citta(stats)
+        piu_pieni = ", ".join(f'<a href="/parcheggi/{p["slug"]}">{e(p["nome_leggibile"])}</a>' for p in stats[:3])
+        piu_liberi = ", ".join(f'<a href="/parcheggi/{p["slug"]}">{e(p["nome_leggibile"])}</a>' for p in stats[-3:][::-1])
+        righe = "".join(
+            f'<a href="/parcheggi/{p["slug"]}"><span>{e(p["nome_leggibile"])}</span>'
+            f'<span class="{livello(p["media_feriale"])[0]}">{(p["media_feriale"] or 0):.0f}% · punta '
+            f'{ora(p["profili"]["feriali"]["picco"][0]) if p["profili"]["feriali"]["picco"] else "—"}</span></a>'
+            for p in stats)
+        seo = f"""
+<h2>Quando è più facile trovare parcheggio a {c}</h2>
+<div class="box">
+<p>Nei giorni feriali, tra le 8 e le 21, i parcheggi in struttura di {c} sono occupati in media al <strong>{idx:.0f}%</strong>
+(indice di saturazione ParkPulse).{f' Il momento più difficile è <strong>{giorno_art(crit[0])} verso le {ora(crit[1])}</strong> ({crit[2]:.0f}%).' if crit else ''}</p>
+<p>I parcheggi più sotto pressione sono {piu_pieni}; quelli dove di solito è più facile trovare posto sono {piu_liberi}.</p>
+</div>
+<h3>Orari migliori per ogni parcheggio</h3>
+<p class="note" style="margin-bottom:.6rem">Occupazione media nei feriali (8–21) e ora di punta · aggiornato il {oggi.strftime('%d/%m/%Y')}</p>
+<div class="list">{righe}</div>
+<p style="margin-top:1rem"><a href="/osservatorio/#{slug}">Classifica completa nell'Osservatorio →</a></p>"""
+
+    faq = [
+        (f"Come trovo parcheggio libero a {c} adesso?",
+         f"In questa pagina vedi i posti liberi di tutti i parcheggi in struttura di {c}, aggiornati dalle fonti ufficiali "
+         f"({CITTA[c]['fonte']}). Tocca «Vicino a me» per ordinarli per distanza e «Vai» per aprire la navigazione."),
+        (f"Qual è l'orario migliore per parcheggiare a {c}?",
+         (f"In media i parcheggi di {c} sono più pieni nella tarda mattinata dei giorni feriali"
+          + (f", con il picco {giorno_art(crit[0])} verso le {ora(crit[1])}" if stats and crit else "")
+          + ". La sera e la domenica trovi posto più facilmente. Ogni parcheggio ha la sua pagina con gli orari migliori.")
+         if stats else f"Dipende dal parcheggio: in genere la tarda mattinata dei feriali è la fascia più difficile."),
+        ("Cosa significa «più libero del solito»?",
+         "Confrontiamo l'occupazione attuale con la media dello stesso parcheggio alla stessa ora "
+         "(feriali o weekend) calcolata sullo storico ParkPulse."),
+        ("ParkPulse è gratuito?",
+         "Sì, è gratuito, senza registrazione e senza pubblicità. È un progetto indipendente sostenuto dalle donazioni."),
+    ]
+    faq_html = "".join(f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in faq)
+
+    corpo = f"""
+<div class="live-head">
+  <h1>Parcheggi liberi a {c}</h1>
+  <p id="stato" class="stato" aria-live="polite"><span class="dot off"></span>Carico i dati in tempo reale…</p>
+</div>
+<div id="sommario" class="sommario"></div>
+<p id="avviso" class="avviso" hidden></p>
+<div class="toolbar">
+  <button id="btn-vicino" class="chip primary" type="button">📍 Vicino a me</button>
+  <label class="sr-only" for="cerca">Cerca parcheggio</label>
+  <input id="cerca" type="search" placeholder="Cerca parcheggio…" autocomplete="off">
+  <div class="seg" role="group" aria-label="Ordina">
+    <button type="button" data-ordine="liberi" aria-pressed="true">Più posti</button>
+    <button type="button" data-ordine="vicino" aria-pressed="false">Più vicini</button>
+  </div>
+</div>
+<div class="live-grid">
+  <div id="lista" class="park-list">{iniziale}</div>
+  <aside><div id="mappa" class="mappa" aria-label="Mappa dei parcheggi di {c}"></div>
+  <p class="note" style="margin-top:.4rem">Colori: <span class="facile">●</span> libero · <span class="medio">●</span> quasi pieno · <span class="difficile">●</span> pieno</p></aside>
+</div>
+<noscript><p class="avviso">Attiva JavaScript per vedere i posti liberi in tempo reale.</p></noscript>
+{box_sostegno(compatto=True)}
+{seo}
+<h2>Domande frequenti</h2>
+<div class="faq">{faq_html}</div>
+<p class="note" style="margin-top:1.2rem">Fonte dati: <a href="{CITTA[c]['fonte_url']}">{e(CITTA[c]['fonte'])}</a>.
+Altre città: {' · '.join(f'<a href="/{CITTA[x]["slug"]}/">{x}</a>' for x in CITTA if x != c)}</p>
+"""
+    jsonld = [
+        {"@context": "https://schema.org", "@type": "WebPage", "name": titolo, "url": url, "inLanguage": "it",
+         "about": {"@type": "City", "name": c}},
+        {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "ParkPulse", "item": SITE + "/"},
+            {"@type": "ListItem", "position": 2, "name": f"Parcheggi {c}", "item": url}]},
+        {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]},
+    ]
+    return pagina(titolo, descr, url, corpo, jsonld, f'data-page="citta" data-citta="{c}"', attiva=c)
+
+
+def genera_home(per_citta, catalogo, tot):
+    carte = []
+    for c in CITTA:
+        n = len(catalogo.get(c, []))
+        carte.append(
+            f'<a class="city-card" href="/{CITTA[c]["slug"]}/" data-citta-card="{c}">'
+            f'<span class="cc-name">{c}</span><span class="cc-free" data-free>—</span>'
+            f'<span class="cc-sub" data-sub>{str(n) + " parcheggi monitorati" if n else "posti liberi in tempo reale"}</span>'
+            f'<span class="cc-go" aria-hidden="true">›</span></a>')
+    oss = ""
+    righe = []
+    for c, lista in per_citta.items():
+        if lista:
+            idx = indice_citta(lista)
+            righe.append(f'<div class="kpi"><div class="l">{c}</div><div class="v {livello(idx)[0]}">{idx:.0f}%</div>'
+                         f'<div class="l">occupazione media nei feriali</div></div>')
+    if righe:
+        oss = f"""
+<h2>Osservatorio: quanto sono pieni i parcheggi</h2>
+<p class="lead">Classifiche, ore di punta e orari migliori di ogni parcheggio, calcolati su {num(tot['n'])} rilevazioni ufficiali.</p>
+<div class="kpis">{''.join(righe)}</div>
+<div class="cta-row"><a class="cta sec" href="/osservatorio/">Apri l'Osservatorio →</a></div>"""
+
+    corpo = f"""
+<section class="hero">
+  <h1>Trova parcheggio libero <span class="accent">adesso</span></h1>
+  <p class="lead">Posti liberi in tempo reale nei parcheggi di Bologna, Torino e Firenze, dai dati ufficiali.
+  Gratis, senza app e senza registrazione.</p>
+  <div class="cta-row"><button id="btn-vicino-home" class="cta" type="button">📍 Parcheggi vicino a me</button></div>
+  <p id="nota-vicino" class="note" aria-live="polite"></p>
+</section>
+<div class="city-cards">{''.join(carte)}</div>
+
+<h2>Perché usarlo prima di partire</h2>
+<div class="feature-grid">
+  <div class="feature"><b>🟢 Posti liberi veri</b><p>I numeri arrivano dai sistemi ufficiali dei parcheggi, non da stime.</p></div>
+  <div class="feature"><b>📈 «Più libero del solito»</b><p>Ti diciamo se un parcheggio è più pieno o più libero della media a quest'ora.</p></div>
+  <div class="feature"><b>🧭 Un tocco per partire</b><p>Ordina per distanza e apri la navigazione su Google Maps direttamente.</p></div>
+  <div class="feature"><b>📲 Come un'app</b><p>Dal menu del browser scegli «Aggiungi a schermata Home»: si apre in un tocco.</p></div>
+</div>
+{oss}
+
+<h2>Aggiornamento ogni mattina su Telegram</h2>
+<div class="box"><p>Alle 8:00 ricevi la situazione dei parcheggi della tua città. Nessuna registrazione.</p>
+<div class="cta-row"><a class="cta tg" href="{TELEGRAM}" data-ev="telegram_click">✈️ Apri il bot Telegram</a></div></div>
+
+<h2 id="media">Per giornalisti e ricercatori</h2>
+<div class="box"><p>ParkPulse è un progetto indipendente nato nel 2026: raccoglie e analizza i dati open data dei parcheggi
+di Bologna, Torino e Firenze. Dati, classifiche e metodologia sono nell'<a href="/osservatorio/">Osservatorio</a>,
+riutilizzabili con licenza CC BY 4.0. Per interviste, analisi su misura o accesso API: <a href="mailto:{EMAIL}">{EMAIL}</a>.</p></div>
+{box_sostegno()}
+"""
+    titolo = "ParkPulse — Trova parcheggio libero in tempo reale | Bologna, Torino, Firenze"
+    descr = ("Posti liberi adesso nei parcheggi di Bologna, Torino e Firenze, da dati ufficiali. "
+             "Ordina per distanza, confronta con il solito e parti con un tocco. Gratis, senza app.")
+    jsonld = [
+        {"@context": "https://schema.org", "@type": "WebSite", "name": "ParkPulse", "url": SITE + "/", "inLanguage": "it"},
+        {"@context": "https://schema.org", "@type": "WebApplication", "name": "ParkPulse", "url": SITE + "/",
+         "applicationCategory": "TravelApplication", "operatingSystem": "Web",
+         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}},
+    ]
+    return pagina(titolo, descr, SITE + "/", corpo, jsonld, 'data-page="home"')
+
+
+# ─────────────────────────────────────────────
+# MAIN
+# ─────────────────────────────────────────────
+def scrivi(path, contenuto):
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(contenuto)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--sqlite", help="usa un database SQLite locale invece di Turso")
+    ap.add_argument("--senza-dati", action="store_true",
+                    help="genera home e pagine città senza statistiche (primo avvio / test)")
+    ap.add_argument("--out", default=".", help="cartella di output (default: repo)")
+    ap.add_argument("--oggi", help="data di riferimento YYYY-MM-DD (test)")
+    args = ap.parse_args()
+
+    oggi_utc = (datetime.strptime(args.oggi, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+                if args.oggi else datetime.now(timezone.utc))
+    oggi = oggi_utc.date()
+
+    if args.senza_dati:
+        parcheggi, catalogo, tot = [], {c: [] for c in CITTA}, {"n": 0, "primo": None}
+    else:
+        src = SQLiteSource(args.sqlite) if args.sqlite else TursoSource(os.environ["TURSO_URL"], os.environ["TURSO_TOKEN"])
+        try:
+            griglia, sintesi, tot, info = carica(src, oggi_utc)
+        except Exception as ex:
+            # Database irraggiungibile: non tocchiamo il sito.
+            print(f"Errore lettura database: {ex} — nessun file modificato.")
+            sys.exit(1)
+        parcheggi, catalogo = calcola(griglia, sintesi, info, oggi_utc)
+    print(f"Parcheggi nel catalogo: {sum(len(v) for v in catalogo.values())} — con pagina: {len(parcheggi)}"
+          f" — rilevazioni totali: {tot['n']}")
+
+    out = args.out
+    per_citta = {c: [p for p in parcheggi if p["citta"] == c] for c in CITTA}
+
+    # 1. Pagine parcheggio (le pagine non rigenerate vengono rimosse)
+    dir_p = os.path.join(out, "parcheggi")
+    os.makedirs(dir_p, exist_ok=True)
+    generate = set()
+    for p in parcheggi:
+        fn = f"{p['slug']}.html"
+        scrivi(os.path.join(dir_p, fn), genera_pagina_parcheggio(p, per_citta[p["citta"]], oggi))
+        generate.add(fn)
+    for fn in os.listdir(dir_p):
+        if fn not in generate and fn.startswith("parcheggio-"):
+            os.remove(os.path.join(dir_p, fn))
+
+    # 2. Home e pagine città
+    scrivi(os.path.join(out, "index.html"), genera_home(per_citta, catalogo, tot))
+    for c in CITTA:
+        scrivi(os.path.join(out, CITTA[c]["slug"], "index.html"), genera_citta(c, per_citta[c], catalogo[c], oggi))
+
+    # 3. Catalogo per il sito live (nomi, pagine, coordinate, "di solito")
+    scrivi(os.path.join(out, "data", "catalogo.json"), json.dumps(
+        {"aggiornato": oggi.isoformat(), "citta": catalogo}, ensure_ascii=False, separators=(",", ":")))
+
+    # 4. Osservatorio e open data (solo con statistiche)
+    if parcheggi:
+        scrivi(os.path.join(out, "osservatorio", "index.html"), genera_osservatorio(parcheggi, tot, oggi))
+        stats = {
+            "fonte": "Osservatorio ParkPulse — https://parkpulse.it/osservatorio/",
+            "licenza": "CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/",
+            "aggiornato": oggi.isoformat(),
+            "finestra_giorni": GIORNI_FINESTRA,
+            "rilevazioni_totali": tot["n"],
+            "citta": {c: {"parcheggi": len(lst), "posti": sum(p["totali"] for p in lst),
+                          "indice_saturazione_feriale": round(indice_citta(lst), 1) if lst else None}
+                      for c, lst in per_citta.items()},
+            "parcheggi": [{
+                "citta": p["citta"], "nome": p["nome"], "url": f"{SITE}/parcheggi/{p['slug']}",
+                "posti": p["totali"], "lat": p["lat"], "lon": p["lon"],
+                "rilevazioni": p["rilevazioni"], "giorni": p["giorni"],
+                "occupazione_media_feriale_8_21": round(p["media_feriale"], 1) if p["media_feriale"] is not None else None,
+                "ora_punta_feriale": p["profili"]["feriali"]["picco"][0] if p["profili"]["feriali"]["picco"] else None,
+                "percentuale_rilevazioni_pieno": round(p["pct_pieno"], 1),
+                "occupazione_media_per_ora_feriali": p["profilo_f"],
+                "occupazione_media_per_ora_weekend": p["profilo_we"],
+            } for p in parcheggi],
+        }
+        scrivi(os.path.join(out, "data", "parkpulse-stats.json"), json.dumps(stats, ensure_ascii=False, indent=1))
+        with open(os.path.join(out, "data", "parkpulse-orari.csv"), "w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(["citta", "parcheggio", "giorno", "ora", "occupazione_media_pct", "rilevazioni"])
+            for p in parcheggi:
+                for d in ORDINE_SETTIMANA:
+                    for h in range(24):
+                        cel = p["grid"].get((d, h))
+                        if cel:
+                            w.writerow([p["citta"], p["nome"], GIORNI[d], h, round(cel["occ"], 1), cel["n"]])
+
+    elif not os.path.exists(os.path.join(out, "osservatorio", "index.html")):
+        # Primo avvio senza statistiche: pagina provvisoria, sostituita dalla prima generazione con i dati
+        corpo = """
+<span class="tag">Osservatorio</span>
+<h1>Osservatorio ParkPulse sui parcheggi urbani</h1>
+<p class="lead">Classifiche, ore di punta e orari migliori dei parcheggi di Bologna, Torino e Firenze.
+Le statistiche vengono calcolate ogni notte dai dati ufficiali raccolti da ParkPulse e compariranno qui a breve.</p>
+<div class="cta-row"><a class="cta" href="/">Vedi i posti liberi adesso</a></div>""" + box_sostegno()
+        scrivi(os.path.join(out, "osservatorio", "index.html"),
+               pagina("Osservatorio parcheggi Bologna, Torino e Firenze | ParkPulse",
+                      "Classifiche e orari migliori dei parcheggi di Bologna, Torino e Firenze.",
+                      f"{SITE}/osservatorio/", corpo, (), 'data-page="osservatorio"', attiva="Osservatorio", stretta=True))
+
+    # 5. Sitemap
+    urls = [(f"{SITE}/", "1.0")] + [(f"{SITE}/{CITTA[c]['slug']}/", "0.9") for c in CITTA]
+    if parcheggi or os.path.exists(os.path.join(out, "osservatorio", "index.html")):
+        urls.append((f"{SITE}/osservatorio/", "0.8"))
+    urls += [(f"{SITE}/parcheggi/{p['slug']}", "0.7") for p in parcheggi]
+    xml = ['<?xml version="1.0" encoding="UTF-8"?>',
+           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    xml += [f"  <url><loc>{u}</loc><lastmod>{oggi.isoformat()}</lastmod><priority>{pr}</priority></url>"
+            for u, pr in urls]
+    xml.append("</urlset>")
+    scrivi(os.path.join(out, "sitemap.xml"), "\n".join(xml) + "\n")
+
+    print(f"Generati: home, 3 città, {len(parcheggi)} pagine parcheggio"
+          f"{', osservatorio, open data' if parcheggi else ''}, sitemap ({len(urls)} URL)")
+
+
+if __name__ == "__main__":
+    main()
