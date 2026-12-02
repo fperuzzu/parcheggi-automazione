@@ -230,3 +230,59 @@ table.numeri td{text-align:right;font-weight:700;padding:.55rem 0;border-bottom:
 #btn-vicino{grid-area:vicino}.toolbar .seg{grid-area:ordina;justify-self:start}#btn-mappa{grid-area:mappa;min-height:50px}
 @media (min-width:900px){.toolbar{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"cerca vicino ordina"}}
 .sommario-nota.neutra{color:var(--muted);font-weight:500}
+
+/* ── Grafici dello storico (colori validati per daltonismo, chiaro e scuro) ── */
+:root{--s1:#c96500;--s2:#2563eb;--s1-area:rgba(201,101,0,.12)}
+@media (prefers-color-scheme:dark){:root{--s1:#e07a10;--s2:#4a90e8;--s1-area:rgba(224,122,16,.16)}}
+.oggi,.storia,.confronto{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:1rem 1.1rem;margin:0 0 1rem}
+.oggi-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem}
+.oggi h2,.storia h2{margin:0;font-size:1.15rem}
+.seg-giorno button{min-height:44px;font-size:.92rem}
+.fatti{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.5rem;margin:.8rem 0 .4rem}
+.fatti:empty{display:none}
+.fatto{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:.55rem .75rem}
+.fatto .l{font-size:.8rem;color:var(--muted)}
+.fatto .v{font-size:1.15rem;font-weight:800;line-height:1.25}
+.fatto .s{font-size:.84rem;color:var(--sub)}
+.grafico{position:relative;min-height:190px;margin-top:.4rem;touch-action:pan-y}
+@media (min-width:520px){.grafico{min-height:230px}}
+.grafico svg{display:block;overflow:visible}
+.g-grid{stroke:var(--border);stroke-width:1}
+.g-ax{fill:var(--muted);font-size:12px}
+.g-area{fill:var(--s1-area);stroke:none}
+.g-linea{fill:none;stroke:var(--s1);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.g-linea2{fill:none;stroke:var(--s2);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:6 4}
+.g-ora{stroke:var(--text);stroke-width:1;stroke-dasharray:3 3;opacity:.6}
+.g-lab{fill:var(--sub);font-size:12.5px}
+.g-lab.forte{fill:var(--text);font-weight:700}
+.g-dot{stroke:var(--bg2);stroke-width:2;fill:var(--muted)}
+.g-dot.ok{fill:var(--ok)}.g-dot.mid{fill:var(--mid)}.g-dot.full{fill:var(--full)}
+.g-guida{stroke:var(--muted);stroke-width:1}
+.g-hit{fill:transparent;cursor:crosshair}
+.g-tip{position:absolute;top:0;background:var(--text);color:var(--bg);font-size:.85rem;padding:.3rem .6rem;border-radius:8px;white-space:nowrap;pointer-events:none}
+.oggi-testo{color:var(--sub);font-size:.95rem;margin-top:.5rem}
+.oggi .note,.confronto .note{margin-top:.3rem}
+.legenda{display:flex;align-items:center;gap:.4rem;font-size:.86rem;color:var(--sub);margin-top:.3rem}
+.legenda .sw{display:inline-block;width:18px;height:0;border-top:2px solid var(--s1);margin-left:.4rem}
+.legenda .sw.s2{border-top:2px dashed var(--s2)}
+/* mini grafico nelle schede */
+.spark{position:relative;height:34px;margin-top:.4rem}
+.spark svg{width:100%;height:100%;display:block}
+.spark .g-linea{stroke-width:1.5}
+.g-punto{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--muted);box-shadow:0 0 0 2px var(--bg2)}
+.g-punto.ok{background:var(--ok)}.g-punto.mid{background:var(--mid)}.g-punto.full{background:var(--full)}
+.consiglio{font-size:.84rem;color:var(--ok);font-weight:600;margin-top:.3rem}
+/* home */
+.sotto-h{color:var(--sub);margin:-.3rem 0 .8rem;font-size:.95rem}
+.cc-spark{display:block;margin-top:.3rem}
+.cc-spark .spark{height:44px}
+.cc-conf{font-size:.86rem;color:var(--sub);font-weight:600}
+.cc-conf.meglio{color:var(--ok)}.cc-conf.peggio{color:var(--full)}
+.storia{margin-top:2rem}
+.storia>p{color:var(--sub);margin-top:.4rem;max-width:700px}
+.storia h3{margin-top:1.2rem}
+.storia-num{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.5rem;margin-top:.8rem}
+.storia-num div{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:.7rem .85rem}
+.storia-num b{display:block;font-size:1.5rem;font-variant-numeric:tabular-nums}
+.storia-num span{font-size:.85rem;color:var(--muted)}
+.storia .kpi{background:var(--bg)}

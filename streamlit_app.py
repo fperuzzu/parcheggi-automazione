@@ -311,8 +311,16 @@ div[data-baseweb="select"] > div,
 .kpi-num.red    { color:#ff3c3c; }
 .kpi-label {
     font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; font-size:0.62rem;
-    color:#555; text-transform:uppercase; letter-spacing:0.12em;
+    color:#8a8a98; text-transform:uppercase; letter-spacing:0.1em;
     margin-top:4px;
+}
+/* Smartphone: KPI su due colonne, meno spazio vuoto in alto */
+@media (max-width: 640px) {
+    .kpi-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .kpi-card { padding:0.8rem; min-width:0; }
+    .kpi-num  { font-size:1.8rem; overflow-wrap:anywhere; }
+    .kpi-label { font-size:0.72rem; letter-spacing:0.04em; }
+    .block-container { padding-top:3.2rem !important; padding-left:1rem !important; padding-right:1rem !important; }
 }
 
 /* PARKING CARDS */
@@ -409,8 +417,14 @@ div[data-baseweb="select"] > div,
 .insight-val.green  { color:#00c864; }
 .insight-label {
     font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; font-size:0.58rem;
-    color:#444; text-transform:uppercase; letter-spacing:0.12em;
+    color:#8a8a98; text-transform:uppercase; letter-spacing:0.1em;
     margin-top:3px;
+}
+@media (max-width: 640px) {
+    .insight-grid { flex-wrap:wrap; }
+    .insight-card { flex:1 1 calc(50% - 10px); min-width:0; padding:0.7rem; }
+    .insight-val  { font-size:1.3rem; overflow-wrap:anywhere; }
+    .insight-label { font-size:0.7rem; letter-spacing:0.04em; }
 }
 
 /* SIDEBAR CTA */

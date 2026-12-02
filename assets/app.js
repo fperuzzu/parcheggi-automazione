@@ -70,11 +70,12 @@
     var weekend = parti.weekday === "Sat" || parti.weekday === "Sun";
     return { h: h, weekend: weekend };
   }
-  function tipicoAdesso(info) {
+  function tipicoAdesso(info, iso) {
     if (!info) return null;
     var o = oraItalia();
     var arr = o.weekend ? info.we : info.f;
-    var v = arr ? arr[o.h] : null;
+    if (!arr) return null;
+    var v = valoreA(arr, oraLettura(iso));
     return (v === null || v === undefined) ? null : v;
   }
   function fmtOra(iso) {
@@ -131,7 +132,8 @@
           nome: p.nome, titolo: c.nome_leggibile || p.nome, slug: c.slug || null,
           liberi: p.liberi, totali: p.totali, occ: occ,
           lat: p.lat != null ? p.lat : c.lat, lon: p.lon != null ? p.lon : c.lon,
-          tipico: tipicoAdesso(c)
+          tipico: tipicoAdesso(c, liveCitta.aggiornato), prof: c.f ? { f: c.f, we: c.we } : null,
+          oraLive: oraLettura(liveCitta.aggiornato)
         });
       });
       return { lista: lista, aggiornato: liveCitta.aggiornato, live: true, attesi: cat.length };
@@ -139,7 +141,7 @@
     var errore = liveCitta && liveCitta.errore ? String(liveCitta.errore) : null;
     cat.forEach(function (c) {
       lista.push({ nome: c.nome, titolo: c.nome_leggibile || c.nome, slug: c.slug, liberi: null, totali: c.posti,
-        occ: null, lat: c.lat, lon: c.lon, tipico: tipicoAdesso(c) });
+        occ: null, lat: c.lat, lon: c.lon, tipico: tipicoAdesso(c), prof: c.f ? { f: c.f, we: c.we } : null });
     });
     return { lista: lista, aggiornato: null, live: false, errore: errore, attesi: cat.length };
   }
@@ -164,11 +166,21 @@
       ? fmtNum(p.liberi) + "<small>" + (p.liberi === 1 ? "libero" : "liberi") + "</small>"
       : "—<small>non disp.</small>";
     var barra = p.occ != null ? p.occ : (p.tipico != null ? Math.round(p.tipico) : 0);
+    var prof = p.prof ? p.prof[tipoOggi()] : null, adesso = p.oraLive != null ? p.oraLive : oraFrazione();
+    var grafico = prof ? sparkHTML(prof, adesso, p.occ, lv) : "";
+    var consiglio = "";
+    if (prof) {
+      var ora = Math.floor(adesso), ref = p.occ != null ? p.occ : valoreA(prof, adesso);
+      var best = estremiProf(riempi(prof), Math.min(23, ora + 1), 22).min;
+      if (best && ref != null && ora < 21 && best.v <= ref - 15) {
+        consiglio = '<div class="consiglio">Di solito più libero verso le ' + hh(best.h) + " (" + Math.round(best.v) + "%)</div>";
+      }
+    }
     var vai = (p.lat != null && p.lon != null)
       ? '<a class="go" href="' + linkNaviga(p) + '" target="_blank" rel="noopener" data-ev="naviga_maps">Vai ›</a>' : "";
     return '<article class="park ' + lv + '"><div class="park-main"><h3>' + nome + "</h3>" +
       '<div class="park-meta">' + meta.join(" · ") + "</div>" +
-      '<div class="bar" aria-hidden="true"><span style="width:' + barra + '%"></span></div>' + badge(p) +
+      (grafico || '<div class="bar" aria-hidden="true"><span style="width:' + barra + '%"></span></div>') + badge(p) + consiglio +
       '</div><div class="park-side"><div class="free">' + libero + "</div>" + vai + "</div></article>";
   }
 
@@ -191,6 +203,206 @@
     return leafletPromise;
   }
   var COLORI = { ok: "#0a8f63", mid: "#e0a000", full: "#c0392b", "": "#888" };
+
+  // ─── Grafici "com'è di solito" (SVG, nessuna libreria) ─────────────────
+  // prof: 24 valori di occupazione media (%) per ora, null se dati insufficienti.
+  function oraFrazione(iso) {
+    var parti = {};
+    new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit", hour12: false })
+      .formatToParts(iso ? new Date(iso) : new Date()).forEach(function (p) { parti[p.type] = p.value; });
+    return (parseInt(parti.hour, 10) % 24) + parseInt(parti.minute, 10) / 60;
+  }
+  // Ora della lettura se è di oggi (entro 12 ore), altrimenti l'ora attuale
+  function oraLettura(iso) {
+    var m = minutiFa(iso);
+    return (iso && m != null && m < 720) ? oraFrazione(iso) : oraFrazione();
+  }
+  function tipoOggi() { return oraItalia().weekend ? "we" : "f"; }
+  // Riempie i buchi di 1–2 ore interpolando; i buchi più lunghi restano vuoti (linea interrotta)
+  function riempi(prof) {
+    var out = (prof || []).slice(0, 24);
+    for (var h = 0; h < 24; h++) {
+      if (out[h] != null) continue;
+      var a = h - 1, b = h + 1;
+      while (b < 24 && out[b] == null && b - a <= 3) b++;
+      if (a >= 0 && b < 24 && out[a] != null && prof[b] != null && b - a <= 3) {
+        out[h] = out[a] + (prof[b] - out[a]) * (h - a) / (b - a);
+      }
+    }
+    return out;
+  }
+  function valoreA(prof, x) {   // occupazione tipica all'ora frazionaria x
+    var p = riempi(prof), a = Math.floor(x) % 24, b = (a + 1) % 24, t = x - Math.floor(x);
+    if (p[a] == null) return p[b];
+    if (p[b] == null) return p[a];
+    return p[a] + (p[b] - p[a]) * t;
+  }
+  function estremiProf(prof, da, a) {
+    var mx = null, mn = null;
+    for (var h = da; h <= a; h++) {
+      var v = prof[h];
+      if (v == null) continue;
+      if (!mx || v > mx.v) mx = { h: h, v: v };
+      if (!mn || v < mn.v) mn = { h: h, v: v };
+    }
+    return { max: mx, min: mn };
+  }
+  function hh(h) { return (h < 10 ? "0" : "") + h + ":00"; }
+
+  // Linea e area: segmenti separati dove mancano i dati
+  function percorsi(p, X, Y, base) {
+    var linee = [], aree = [], seg = [];
+    function chiudi() {
+      if (seg.length > 1) {
+        linee.push("M" + seg.join("L"));
+        aree.push("M" + seg[0].split(",")[0] + "," + base + "L" + seg.join("L") + "L" + seg[seg.length - 1].split(",")[0] + "," + base + "Z");
+      }
+      seg = [];
+    }
+    for (var h = 0; h < 24; h++) {
+      if (p[h] == null) { chiudi(); continue; }
+      seg.push(X(h).toFixed(1) + "," + Y(p[h]).toFixed(1));
+    }
+    chiudi();
+    return { linee: linee, aree: aree };
+  }
+
+  // Grafico piccolo (scheda parcheggio, card città): proporzioni libere, nessun testo dentro
+  function sparkHTML(prof, adesso, live, lv) {
+    if (!prof) return "";
+    var p = riempi(prof), W = 240, H = 40;
+    var X = function (h) { return h / 23 * W; }, Y = function (v) { return 3 + (1 - v / 100) * (H - 6); };
+    var g = percorsi(p, X, Y, H);
+    var svg = '<svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" aria-hidden="true">' +
+      g.aree.map(function (d) { return '<path class="g-area" d="' + d + '"/>'; }).join("") +
+      g.linee.map(function (d) { return '<path class="g-linea" vector-effect="non-scaling-stroke" d="' + d + '"/>'; }).join("") +
+      (adesso != null ? '<line class="g-ora" vector-effect="non-scaling-stroke" x1="' + X(adesso) + '" x2="' + X(adesso) + '" y1="0" y2="' + H + '"/>' : "") +
+      "</svg>";
+    var punto = (adesso != null && live != null)
+      ? '<span class="g-punto ' + (lv || "") + '" style="left:' + (adesso / 23 * 100).toFixed(1) + "%;top:" + (Y(live) / H * 100).toFixed(1) + '%"></span>' : "";
+    return '<div class="spark">' + svg + punto + "</div>";
+  }
+
+  // Grafico grande con assi, etichette selettive e tooltip
+  function disegnaGrafico(el, prof, o) {
+    if (!el || !prof) return;
+    var p = riempi(prof);
+    var W = Math.max(280, el.clientWidth || 600), H = W < 520 ? 190 : 230;
+    var ml = 38, mr = 14, mt = 24, mb = 26;
+    var X = function (h) { return ml + h / 23 * (W - ml - mr); };
+    var Y = function (v) { return mt + (1 - v / 100) * (H - mt - mb); };
+    var g = percorsi(p, X, Y, Y(0));
+    var s = ['<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '">'];
+    [0, 50, 100].forEach(function (v) {
+      s.push('<line class="g-grid" x1="' + ml + '" x2="' + (W - mr) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/>');
+      s.push('<text class="g-ax" x="' + (ml - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + v + "%</text>");
+    });
+    [0, 6, 12, 18, 23].forEach(function (h) {
+      s.push('<text class="g-ax" x="' + X(h) + '" y="' + (H - 6) + '" text-anchor="middle">' + (h === 23 ? "23" : h) + "</text>");
+    });
+    g.aree.forEach(function (d) { s.push('<path class="g-area" d="' + d + '"/>'); });
+    g.linee.forEach(function (d) { s.push('<path class="g-linea" d="' + d + '"/>'); });
+    if (o.prof2) {
+      var p2 = riempi(o.prof2), g2 = percorsi(p2, X, Y, Y(0));
+      g2.linee.forEach(function (d) { s.push('<path class="g-linea2" d="' + d + '"/>'); });
+      // Etichette dirette a fine curva (ore 22), distanziate se troppo vicine
+      var y1 = p[22] != null ? Y(p[22]) : null, y2 = p2[22] != null ? Y(p2[22]) : null;
+      if (y1 != null && y2 != null && Math.abs(y1 - y2) < 14) { if (y1 < y2) { y1 -= 7; y2 += 7; } else { y1 += 7; y2 -= 7; } }
+      if (y1 != null) s.push('<text class="g-lab forte" x="' + (X(22) - 4) + '" y="' + (y1 - 6) + '" text-anchor="end">' + esc(o.nome1) + "</text>");
+      if (y2 != null) s.push('<text class="g-lab forte" x="' + (X(22) - 4) + '" y="' + (y2 + 14) + '" text-anchor="end">' + esc(o.nome2) + "</text>");
+    }
+    // Etichette selettive: punta e momento più libero nella fascia 8–21
+    var ex = o.prof2 ? {} : estremiProf(p, 8, 20);
+    if (ex.max) s.push('<text class="g-lab" x="' + X(ex.max.h) + '" y="' + (Y(ex.max.v) - 8) + '" text-anchor="middle">punta ' + hh(ex.max.h) + "</text>");
+    if (ex.min && ex.min.h !== (ex.max && ex.max.h)) s.push('<text class="g-lab" x="' + X(ex.min.h) + '" y="' + Math.min(Y(ex.min.v) + 18, H - mb - 2) + '" text-anchor="middle">più libero ' + hh(ex.min.h) + "</text>");
+    if (o.adesso != null) {
+      var xa = X(Math.min(23, o.adesso));
+      s.push('<line class="g-ora" x1="' + xa + '" x2="' + xa + '" y1="' + (mt - 10) + '" y2="' + Y(0) + '"/>');
+      s.push('<text class="g-lab forte" x="' + xa + '" y="' + (mt - 13) + '" text-anchor="' + (xa > W - 60 ? "end" : xa < ml + 30 ? "start" : "middle") + '">' + esc(o.etichetta || "adesso") + "</text>");
+      if (o.live != null) {
+        s.push('<circle class="g-dot ' + (o.lv || "") + '" cx="' + xa + '" cy="' + Y(o.live) + '" r="6"/>');
+      }
+    }
+    s.push('<line class="g-guida" x1="0" x2="0" y1="' + mt + '" y2="' + Y(0) + '" visibility="hidden"/>');
+    s.push('<rect class="g-hit" x="' + ml + '" y="0" width="' + (W - ml - mr) + '" height="' + H + '"/>');
+    s.push("</svg>");
+    el.innerHTML = s.join("") + '<div class="g-tip" hidden></div>';
+    var svg = el.querySelector("svg"), tip = el.querySelector(".g-tip"), guida = el.querySelector(".g-guida");
+    function muovi(ev) {
+      var r = svg.getBoundingClientRect();
+      var h = Math.round((ev.clientX - r.left - ml) / (W - ml - mr) * 23);
+      h = Math.max(0, Math.min(23, h));
+      var v = prof[h];
+      guida.setAttribute("x1", X(h)); guida.setAttribute("x2", X(h)); guida.setAttribute("visibility", "visible");
+      tip.hidden = false;
+      var fmt = function (x) { return x == null ? "n.d." : Math.round(x) + "%"; };
+      tip.innerHTML = o.prof2
+        ? "<b>" + hh(h) + "</b> · " + esc(o.nome1) + " " + fmt(v) + " · " + esc(o.nome2) + " " + fmt(o.prof2[h])
+        : "<b>" + hh(h) + "</b> · " + (v == null ? "dati insufficienti" : "di solito " + Math.round(v) + "% occupato");
+      var x = X(h);
+      tip.style.left = Math.max(4, Math.min(W - tip.offsetWidth - 4, x - tip.offsetWidth / 2)) + "px";
+    }
+    function esci(ev) {   // al tocco il tooltip resta visibile finché non si tocca altrove
+      if (ev && ev.pointerType && ev.pointerType !== "mouse") return;
+      tip.hidden = true; guida.setAttribute("visibility", "hidden");
+    }
+    svg.addEventListener("pointermove", muovi);
+    svg.addEventListener("pointerdown", muovi);
+    svg.addEventListener("pointerleave", esci);
+  }
+
+  // Pannello "Com'è di solito": grafico + tre fatti (adesso, prossime 2 ore, momento migliore)
+  function pannelloOggi(box, prof2, live, iso) {
+    if (!box || !prof2) return;
+    box._live = live;
+    box._iso = iso;
+    var tipo = box._tipo || tipoOggi();
+    box._tipo = tipo;
+    var prof = prof2[tipo], oggi = tipo === tipoOggi();
+    var adesso = oggi ? (live != null ? oraLettura(iso) : oraFrazione()) : null;
+    var etichetta = (live != null && minutiFa(iso) > 20) ? "Alle " + fmtOra(iso) : "Adesso";
+    var lv = live != null ? livello(live) : "";
+    var el = box.querySelector(".grafico");
+    disegnaGrafico(el, prof, { adesso: adesso, live: live, lv: lv, etichetta: etichetta.toLowerCase() });
+    $$(".seg-giorno button", box).forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.giorno === tipo)); });
+    var fatti = [], p = riempi(prof);
+    if (oggi) {
+      var ora = Math.floor(adesso), tip = valoreA(prof, adesso);
+      if (live != null) {
+        var d = tip != null ? live - tip : null;
+        fatti.push([etichetta, live + "% occupato", tip != null ? (Math.abs(d) < 5 ? "come di solito (" + Math.round(tip) + "%)" :
+          (d < 0 ? "più libero" : "più pieno") + " del solito (" + Math.round(tip) + "%)") : ""]);
+      } else if (tip != null) {
+        fatti.push(["A quest'ora", "di solito " + Math.round(tip) + "%", "occupato"]);
+      }
+      var dopo = valoreA(prof, Math.min(23, adesso + 2));
+      if (tip != null && dopo != null && ora < 22) {
+        var delta = dopo - tip;
+        fatti.push(["Prossime 2 ore", Math.abs(delta) < 5 ? "stabile" : delta > 0 ? "si riempie" : "si libera",
+          "di solito " + Math.round(dopo) + "% alle " + hh(Math.min(23, ora + 2))]);
+      }
+      var resto = estremiProf(p, Math.min(23, ora + 1), 22);
+      if (resto.min && tip != null && ora < 22) {
+        fatti.push(["Momento migliore oggi", resto.min.v < tip - 3 ? "verso le " + hh(resto.min.h) : "adesso",
+          resto.min.v < tip - 3 ? "di solito " + Math.round(resto.min.v) + "% occupato" : "più tardi non migliora"]);
+      }
+    } else {
+      var ex = estremiProf(p, 8, 20);
+      if (ex.max) fatti.push(["Punta " + (tipo === "we" ? "nel weekend" : "nei feriali"), "verso le " + hh(ex.max.h), Math.round(ex.max.v) + "% occupato"]);
+      if (ex.min) fatti.push(["Più libero (8–21)", "verso le " + hh(ex.min.h), Math.round(ex.min.v) + "% occupato"]);
+    }
+    box.querySelector(".fatti").innerHTML = fatti.map(function (f) {
+      return '<div class="fatto"><div class="l">' + esc(f[0]) + '</div><div class="v">' + esc(f[1]) + '</div><div class="s">' + esc(f[2]) + "</div></div>";
+    }).join("");
+    if (!box._init) {
+      box._init = true;
+      $$(".seg-giorno button", box).forEach(function (b) {
+        b.addEventListener("click", function () { box._tipo = b.dataset.giorno; pannelloOggi(box, prof2, box._live, box._iso); });
+      });
+      var t = null;
+      window.addEventListener("resize", function () { clearTimeout(t); t = setTimeout(function () { pannelloOggi(box, prof2, box._live, box._iso); }, 150); });
+    }
+  }
 
   // ─── Pagina città ──────────────────────────────────────────────────────
   function paginaCitta(citta, sospesa) {
@@ -220,6 +432,7 @@
       });
       var f = stato.filtro.trim().toLowerCase();
       var vis = ordina(d.lista).filter(function (p) { return !f || p.titolo.toLowerCase().indexOf(f) >= 0; });
+      if (d.sospesa) { elLista.innerHTML = ""; elStato.innerHTML = '<span class="dot off"></span>Dati in tempo reale sospesi'; return; }
       elLista.innerHTML = vis.length ? vis.map(cardHTML).join("")
         : '<p class="skeleton">' + (d.lista.length ? "Nessun parcheggio corrisponde alla ricerca."
           : d.sospesa ? "Nessun dato da mostrare finché la fonte ufficiale non riprenderà ad aggiornarsi."
@@ -232,9 +445,8 @@
         elStato.innerHTML = '<span class="dot' + (vecchio ? " warn" : "") + '"></span>Aggiornato ' +
           fmtQuando(d.aggiornato) + (min != null ? " · " + fmtEta(min) : "");
         elAvviso.hidden = !vecchio;
-        if (vecchio) elAvviso.textContent = "La fonte ufficiale non si aggiorna da " +
-          (min >= 120 ? Math.round(min / 60) + " ore" : min + " minuti") +
-          ": i posti liberi potrebbero essere cambiati. Il confronto con \"di solito\" resta valido.";
+        if (vecchio) elAvviso.textContent = "Ultimo dato ufficiale di " + fmtEta(min) +
+          ": i posti liberi potrebbero essere cambiati. Il grafico qui sotto mostra com'è di solito.";
         var lib = 0, tot = 0;
         d.lista.forEach(function (p) { lib += p.liberi || 0; tot += p.totali || 0; });
         var occ = tot ? Math.round((1 - lib / tot) * 100) : 0;
@@ -264,6 +476,12 @@
         elSommario.innerHTML = "";
       }
       aggiornaMappa(vis);
+      var box = $("[data-grafico-citta]");
+      if (box && stato.cat && stato.cat.profili) {
+        var lib2 = 0, tot2 = 0;
+        d.lista.forEach(function (p) { if (p.liberi != null) { lib2 += p.liberi; tot2 += p.totali || 0; } });
+        pannelloOggi(box, stato.cat.profili[citta], d.live && tot2 ? Math.round((1 - lib2 / tot2) * 100) : null, d.aggiornato);
+      }
     }
 
     function aggiornaMappa(vis) {
@@ -328,6 +546,7 @@
 
     function aggiorna() {
       return Promise.all([caricaLive(), caricaCatalogo()]).then(function (r) {
+        stato.cat = r[1];
         stato.dati = unisci(citta, r[0], r[1], sospesa);
         render();
       });
@@ -389,8 +608,21 @@
         var d = unisci(citta, r[0], r[1], card.hasAttribute("data-sospesa"));
         if (d.sospesa) return;   // il testo statico spiega già la sospensione
         var elFree = $("[data-free]", card), elSub = $("[data-sub]", card);
+        var profC = r[1].profili && r[1].profili[citta];
+        var spark = $("[data-spark]", card);
         if (d.live) {
           var lib = d.lista.reduce(function (s, p) { return s + (p.liberi || 0); }, 0);
+          var totC = d.lista.reduce(function (s, p) { return s + (p.totali || 0); }, 0);
+          var occC = totC ? Math.round((1 - lib / totC) * 100) : null;
+          var oraC = oraLettura(d.aggiornato);
+          var tipC = profC ? valoreA(profC[tipoOggi()], oraC) : null;
+          if (spark && profC) spark.innerHTML = sparkHTML(profC[tipoOggi()], oraC, occC, livello(occC));
+          var conf = $("[data-confronto]", card);
+          if (conf && occC != null && tipC != null) {
+            conf.textContent = (minutiFa(d.aggiornato) > 20 ? "Alle " + fmtOra(d.aggiornato) : "Adesso") + " " + occC +
+              "% occupato · di solito " + Math.round(tipC) + "%";
+            conf.className = "cc-conf " + (occC - tipC <= -5 ? "meglio" : occC - tipC >= 5 ? "peggio" : "");
+          }
           elFree.textContent = fmtNum(lib);
           var m = minutiFa(d.aggiornato);
           elSub.textContent = "posti liberi in " + d.lista.length + " parcheggi · aggiornato " + fmtQuando(d.aggiornato) +
@@ -401,6 +633,7 @@
           elFree.textContent = "—";
           elSub.textContent = "fonte ufficiale ferma: dati non disponibili";
         } else if (d.lista.length) {
+          if (spark && profC) spark.innerHTML = sparkHTML(profC[tipoOggi()], oraFrazione(), null, "");
           elFree.textContent = d.lista.length;
           elSub.textContent = "parcheggi monitorati";
         }
@@ -482,6 +715,8 @@
     Promise.all([caricaLive(), caricaCatalogo()]).then(function (r) {
       var d = unisci(citta, r[0], r[1]);
       var p = d.lista.filter(function (x) { return x.nome === nome; })[0];
+      var box = $("[data-grafico-parcheggio]");
+      if (box && p && p.prof) pannelloOggi(box, p.prof, p.occ, d.aggiornato);
       if (!p) { el.hidden = true; return; }
       var lv = p.occ != null ? livello(p.occ) : livello(p.tipico);
       el.className = "live-park park " + lv;
@@ -510,6 +745,15 @@
   var pagina = body.getAttribute("data-page");
   if (pagina === "citta") paginaCitta(body.getAttribute("data-citta"), body.hasAttribute("data-sospesa"));
   else if (pagina === "home") paginaHome();
+  else if (pagina === "osservatorio") caricaCatalogo().then(function (cat) {
+    $$("[data-confronto-citta]").forEach(function (box) {
+      var pr = cat.profili && cat.profili[box.getAttribute("data-confronto-citta")];
+      var el = $(".grafico", box);
+      var disegna = function () { if (pr) disegnaGrafico(el, pr.f, { prof2: pr.we, nome1: "Feriali", nome2: "Weekend" }); };
+      disegna();
+      window.addEventListener("resize", disegna);
+    });
+  });
   else if (pagina === "parcheggio") paginaParcheggio(body.getAttribute("data-citta"), body.getAttribute("data-nome"));
 
   if ("serviceWorker" in navigator && location.protocol === "https:") {

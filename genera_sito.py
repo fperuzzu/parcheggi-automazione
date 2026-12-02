@@ -370,6 +370,7 @@ def calcola(griglia, sintesi, info, oggi_utc):
             "consigliati": consigliati,
             "profilo_f": voce["f"], "profilo_we": voce["we"],
         })
+        voce["n"] = int(s["n"])
         if profili["feriali"]["media"] is not None:
             voce["media"] = round(profili["feriali"]["media"])
         if profili["feriali"]["picco"]:
@@ -642,12 +643,16 @@ def genera_pagina_parcheggio(p, fratelli, oggi):
     ]
     faq_html = "".join(f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in faq)
 
+    pannello = pannello_oggi("Com'è di solito, ora per ora", "il parcheggio " + nome,
+                             {"f": p["profilo_f"], "we": p["profilo_we"]}, p["rilevazioni"], p["giorni"],
+                             'data-grafico-parcheggio="' + e(p["nome"]) + '"')
     corpo = f"""
 <div class="crumbs"><a href="/">ParkPulse</a> › <a href="/{CITTA[c]['slug']}/">Parcheggi {c}</a> › {e(nome)}</div>
 <h1>Parcheggio {e(nome)}, {c}</h1>
 <p class="lead">{num(p['totali'])} posti · posti liberi in tempo reale e orari migliori, dai dati ufficiali di {e(CITTA[c]['fonte'])}.</p>
 <div id="live-park" class="live-park" aria-live="polite"><span class="skeleton">Carico i posti liberi in tempo reale…</span></div>
 <div class="cta-row">{naviga}<a class="cta sec" href="/{CITTA[c]['slug']}/">Tutti i parcheggi di {c}</a></div>
+{pannello}
 
 <h2>Quando conviene andare</h2>
 <div class="kpis">
@@ -697,6 +702,54 @@ def indice_citta(lista):
     return sum(o * t for o, t in v) / sum(t for _, t in v)
 
 
+def profilo_citta(cat):
+    """Occupazione tipica per ora della città, pesata sui posti di ogni parcheggio."""
+    out = {}
+    for k in ("f", "we"):
+        prof = []
+        for h in range(24):
+            v = [(x[k][h], x["posti"]) for x in cat if x.get(k) and x[k][h] is not None]
+            prof.append(round(sum(o * t for o, t in v) / sum(t for _, t in v), 1) if v else None)
+        out[k] = prof
+    return out
+
+
+def estremi(prof, ore=ORE_GIORNO):
+    v = [(h, prof[h]) for h in ore if prof and prof[h] is not None]
+    if not v:
+        return None, None
+    return max(v, key=lambda x: x[1]), min(v, key=lambda x: x[1])
+
+
+def frase_giornata(soggetto, prof):
+    """'Nei feriali X è più pieno verso le 11 (53%) e più libero verso le 20 (22%).' — dati reali, nessuna stima."""
+    parti = []
+    for k, quando in (("f", "Nei giorni feriali"), ("we", "Nel weekend")):
+        mx, mn = estremi(prof.get(k))
+        if mx and mn:
+            parti.append(f"{quando} {soggetto} è più pieno verso le <strong>{ora(mx[0])}</strong> ({mx[1]:.0f}%) "
+                         f"e più libero verso le <strong>{ora(mn[0])}</strong> ({mn[1]:.0f}%).")
+    return " ".join(parti)
+
+
+def pannello_oggi(titolo, soggetto, prof, n_ril, giorni, attrs):
+    """Grafico 'com'è di solito a quest'ora' (disegnato da app.js) con testo statico per chi non ha JS e per i motori."""
+    return f"""
+<section class="oggi" {attrs}>
+  <div class="oggi-head">
+    <h2>{titolo}</h2>
+    <div class="seg seg-giorno" role="group" aria-label="Tipo di giorno">
+      <button type="button" data-giorno="f" aria-pressed="true">Feriali</button>
+      <button type="button" data-giorno="we" aria-pressed="false">Weekend</button>
+    </div>
+  </div>
+  <div class="fatti" aria-live="polite"></div>
+  <div class="grafico" role="img" aria-label="Occupazione tipica per ora di {e(soggetto)}"></div>
+  <p class="oggi-testo">{frase_giornata(soggetto, prof)}</p>
+  <p class="note">Linea: media storica su {num(n_ril)} rilevazioni ufficiali in {giorni} giorni. Punto: ultimo dato.</p>
+</section>"""
+
+
 def media_pesata_capienza(lista, *chiavi):
     v = [(p["profili"][k]["media"], p["totali"]) for p in lista for k in chiavi if p["profili"][k]["media"] is not None]
     if not v:
@@ -736,7 +789,7 @@ def tabella_classifica(lista):
 <tbody>{''.join(righe)}</tbody></table></div>"""
 
 
-def genera_osservatorio(parcheggi, tot, oggi):
+def genera_osservatorio(parcheggi, tot, oggi, catalogo):
     per_citta = {c: [p for p in parcheggi if p["citta"] == c] for c in CITTA}
     sezioni, riassunto = [], []
     for c, lista in per_citta.items():
@@ -751,16 +804,27 @@ def genera_osservatorio(parcheggi, tot, oggi):
         top = lista[0]
         posti = sum(p["totali"] for p in lista)
         cls, _ = livello(idx)
+        n_mon = len(catalogo.get(c, []))
+        conteggio = (f"{n_mon} parcheggi" if n_mon == len(lista)
+                     else f"{len(lista)} dei {n_mon} parcheggi monitorati")
+        nota_conteggio = ("" if n_mon == len(lista) else
+                          (" L'altro ha" if n_mon - len(lista) == 1 else f" Gli altri {n_mon - len(lista)} hanno")
+                          + " ancora troppo poche rilevazioni per statistiche affidabili.")
         riassunto.append(f"""<div class="kpi"><div class="l">{c}</div>
-<div class="v {cls}">{idx:.0f}%</div><div class="l">indice di saturazione · {len(lista)} parcheggi</div></div>""")
+<div class="v {cls}">{idx:.0f}%</div><div class="l">indice di saturazione · {conteggio}</div></div>""")
+        testo_curve = frase_giornata("l'insieme dei parcheggi di " + c, profilo_citta(
+            [{"f": p["profilo_f"], "we": p["profilo_we"], "posti": p["totali"]} for p in lista]))
         crit_txt = (f"Il momento più critico in città è <strong>{giorno_art(crit[0])} alle {ora(crit[1])}</strong> "
                     f"({crit[2]:.0f}% di occupazione media pesata). ") if crit else ""
         sezioni.append(f"""
 <h2 id="{CITTA[c]['slug']}">{c}</h2>
-<p>A {c} ParkPulse analizza <strong>{len(lista)} parcheggi</strong> per <strong>{num(posti)} posti</strong>.
+<p>A {c} ParkPulse analizza <strong>{conteggio}</strong> per <strong>{num(posti)} posti</strong>.{nota_conteggio}
 L'indice di saturazione nei giorni feriali è del <strong>{idx:.0f}%</strong>. {crit_txt}
 Il parcheggio più sotto pressione è <a href="/parcheggi/{top['slug']}">{e(top['nome_leggibile'])}</a>
 ({(top['media_feriale'] or 0):.0f}% di occupazione media, pieno nel {top['pct_pieno']:.0f}% delle rilevazioni).</p>
+<div class="confronto" data-confronto-citta="{c}"><div class="grafico" role="img" aria-label="Occupazione tipica per ora a {c}: feriali e weekend"></div>
+<div class="legenda"><span class="sw s1"></span>Feriali <span class="sw s2"></span>Weekend</div>
+<p class="oggi-testo">{testo_curve}</p></div>
 <div style="margin-top:.8rem">{tabella_classifica(lista)}</div>
 <p class="note" style="margin-top:.4rem">Fonte: {e(CITTA[c]['fonte'])}. <a href="/{CITTA[c]['slug']}/">Posti liberi adesso a {c} →</a></p>""")
 
@@ -825,7 +889,7 @@ scrivete a <a href="mailto:{EMAIL}?subject=Osservatorio%20ParkPulse">{EMAIL}</a>
                   attiva="Osservatorio", stretta=True)
 
 
-def genera_citta(c, stats, catalogo_c, oggi):
+def genera_citta(c, stats, catalogo_c, oggi, anagrafica=()):
     slug = CITTA[c]["slug"]
     url = f"{SITE}/{slug}/"
     n_cat = len(catalogo_c)
@@ -898,7 +962,41 @@ Ogni parcheggio ha una pagina con ora di punta, orari consigliati e occupazione 
 aggiornate il {oggi.strftime('%d/%m/%Y')}. Fonte: <a href="{CITTA[c]['fonte_url']}">{e(CITTA[c]['fonte'])}</a>.
 <a href="/osservatorio/#{slug}">Classifica completa nell'Osservatorio →</a></p>"""
 
+    elenco_sosp = ""
+    nomi_anag = sorted({nome_leggibile(r["nome"]) for r in anagrafica})
+    if sosp and anagrafica:
+        righe_a = []
+        for r in sorted(anagrafica, key=lambda r: nome_leggibile(r["nome"])):
+            nav = (f'<a class="go" href="https://www.google.com/maps/dir/?api=1&destination={r["lat"]},{r["lon"]}'
+                   f'&travelmode=driving" data-ev="naviga_maps">Vai ›</a>') if r.get("lat") and r.get("lon") else ""
+            posti_txt = f"{num(r['totali'])} posti (capienza dichiarata dal gestore)" if r.get("totali") else ""
+            righe_a.append(f'<article class="anag park"><div class="park-main"><h3>{e(nome_leggibile(r["nome"]))}</h3>'
+                           f'<div class="park-meta">{posti_txt}</div></div><div class="park-side">{nav}</div></article>')
+        tot_posti = sum(int(r.get("totali") or 0) for r in anagrafica)
+        elenco_sosp = f"""
+<h2>I {len(anagrafica)} parcheggi di {c} che monitoriamo</h2>
+<p class="sotto-h">Nomi e posizioni arrivano dall'anagrafica della fonte ufficiale; in tutto {num(tot_posti)} posti.
+Puoi usare «Vai» per la navigazione, ma la disponibilità in tempo reale tornerà solo quando la fonte riprenderà.</p>
+<div class="park-list">{''.join(righe_a)}</div>
+<h2>Cosa troverai qui quando i dati torneranno</h2>
+<div class="box"><p>Per ogni parcheggio di {c}: posti liberi aggiornati, confronto con «di solito a quest'ora»,
+ora di punta e orari consigliati calcolati sullo storico, come già succede per
+{' e '.join(f'<a href="/{CITTA[x]["slug"]}/">{x}</a>' for x in CITTA if x != c)}.
+Le statistiche storiche di {c} non sono pubblicate perché i valori raccolti dopo il blocco della fonte erano copie
+dello stesso dato: li abbiamo cancellati per non falsare le medie.</p></div>"""
     faq = [
+        (f"Quali parcheggi di {c} monitora ParkPulse?",
+         (f"I parcheggi in struttura presenti nella fonte open data ufficiale: {', '.join(nomi_anag)}."
+          if nomi_anag else f"I parcheggi in struttura presenti nella fonte open data ufficiale ({CITTA[c]['fonte']}).")),
+        (f"Da quando i dati dei parcheggi di {c} sono sospesi?",
+         f"La fonte ufficiale ({CITTA[c]['fonte']}) ripete sempre gli stessi valori {quando}. ParkPulse controlla "
+         "a ogni aggiornamento la data dell'ultimo dato pubblicato e scarta quelli fermi da più di 6 ore."),
+        (f"Perché non ci sono statistiche storiche per {c}?",
+         "Le rilevazioni salvate dopo il blocco della fonte erano copie dello stesso valore, quindi non descrivevano "
+         "la realtà: le abbiamo cancellate. Le statistiche ripartiranno con i primi dati reali."),
+        (f"Come trovo parcheggio a {c} nel frattempo?",
+         "Consulta i pannelli informativi in città e i canali del gestore del parcheggio. Su ParkPulse puoi comunque "
+         "aprire la navigazione verso ciascun parcheggio dall'elenco in questa pagina."),
         (f"Perché non vedo i posti liberi di {c}?",
          f"La fonte ufficiale ({CITTA[c]['fonte']}) non pubblica dati aggiornati {quando}: ripete sempre gli stessi "
          "valori. Per non mostrare numeri sbagliati ParkPulse ha sospeso la città; i dati torneranno automaticamente "
@@ -928,6 +1026,11 @@ aggiornate il {oggi.strftime('%d/%m/%Y')}. Fonte: <a href="{CITTA[c]['fonte_url'
                         f'(<a href="{CITTA[c]["fonte_url"]}">{e(CITTA[c]["fonte"])}</a>) non si aggiorna {quando} e ripete '
                         f'sempre gli stessi valori. Per non mostrarti numeri sbagliati li abbiamo esclusi: torneranno qui '
                         f'automaticamente appena la fonte riprenderà.</p>')
+    pannello = ""
+    if not sosp and stats:
+        pannello = pannello_oggi(f"Com'è di solito a {c}, ora per ora", f"l'insieme dei parcheggi di {c}",
+                                 profilo_citta(catalogo_c), sum(p["rilevazioni"] for p in stats),
+                                 max(p["giorni"] for p in stats), f'data-grafico-citta="{c}"')
     toolbar = f"""<div class="toolbar">
   <label class="sr-only" for="cerca">Cerca un parcheggio a {c}</label>
   <input id="cerca" type="search" placeholder="Cerca un parcheggio a {c}" autocomplete="off" enterkeyhint="search">
@@ -950,12 +1053,14 @@ aggiornate il {oggi.strftime('%d/%m/%Y')}. Fonte: <a href="{CITTA[c]['fonte_url'
 {'<div id="sommario" class="sommario"></div>' if sosp else '<div id="sommario" class="sommario">' + ''.join(f'<div class="stat"><div class="v">—</div><div class="l">{x}</div></div>' for x in ('posti liberi', 'occupazione', 'parcheggi')) + '<p class="sommario-nota neutra">Confronto con il solito in caricamento…</p></div>'}
 {avviso_ferma}
 <p id="avviso" class="avviso" hidden></p>
+{pannello}
 {'' if sosp else toolbar}
 <div class="live-grid">
   <div id="lista" class="park-list">{'' if sosp else iniziale}</div>
   {'' if sosp else mappa}
 </div>
 <noscript><p class="avviso">Attiva JavaScript per vedere i posti liberi in tempo reale.</p></noscript>
+{elenco_sosp}
 {seo}
 <h2>Domande frequenti</h2>
 <div class="faq">{faq_html}</div>
@@ -1006,7 +1111,8 @@ def genera_home(per_citta, catalogo, tot, oggi):
             + (' data-sospesa="1">' if sosp else '>') +
             f'<span class="cc-name">{c}</span><span class="cc-free" data-free>—</span>'
             f'<span class="cc-sub" data-sub>{sub}</span>'
-            f'<span class="cc-go" aria-hidden="true">›</span></a>')
+            + ('' if sosp else '<span class="cc-spark" data-spark aria-hidden="true"></span><span class="cc-conf" data-confronto></span>')
+            + '<span class="cc-go" aria-hidden="true">›</span></a>')
     righe = []
     for c, lista in per_citta.items():
         if lista:
@@ -1026,6 +1132,24 @@ Dati riutilizzabili con licenza CC BY 4.0 da giornalisti e ricercatori.</p>
 </section>"""
 
     citta_txt = elenco_naturale(attive)
+    dal = str(tot.get("primo") or "")[:10]
+    giorni_storico = (oggi - datetime.strptime(dal, "%Y-%m-%d").date()).days if dal else 0
+    storia = ""
+    if tot.get("n") and per_citta and any(per_citta.values()):
+        storia = f"""
+<section class="storia">
+  <h2>Lo storico è il nostro valore aggiunto</h2>
+  <p>Ogni rilevazione ufficiale viene salvata: così sappiamo come si riempie ogni parcheggio, ora per ora,
+  e possiamo dirti se adesso è più libero o più pieno del solito e quando conviene andare.</p>
+  <div class="storia-num">
+    <div><b>{num(tot['n'])}</b><span>rilevazioni ufficiali salvate</span></div>
+    <div><b>{giorni_storico}</b><span>giorni di storico, dal {datetime.strptime(dal, "%Y-%m-%d").strftime("%d/%m/%Y")}</span></div>
+    <div><b>{sum(len(v) for v in per_citta.values())}</b><span>parcheggi con orari tipici calcolati</span></div>
+  </div>
+  <h3>Quanto sono pieni, in media, nei giorni feriali (8–21)</h3>
+  <div class="kpis">{''.join(righe)}</div>
+  <p class="link-sezione"><a href="/osservatorio/">Classifiche, ore di punta e dati aperti nell'Osservatorio →</a></p>
+</section>"""
     corpo = f"""
 <section class="hero">
   <h1>Trova parcheggio libero adesso</h1>
@@ -1048,9 +1172,10 @@ Dati riutilizzabili con licenza CC BY 4.0 da giornalisti e ricercatori.</p>
   <p id="nota-vicino" class="note" aria-live="polite"></p>
 </section>
 
-<h2 class="h-citta">Scegli la città</h2>
+<h2 class="h-citta">Adesso e di solito, città per città</h2>
+<p class="sotto-h">La curva è l'occupazione tipica di oggi ricavata dallo storico; il punto è la situazione in questo momento.</p>
 <div class="city-cards">{''.join(carte)}</div>
-{oss}
+{storia}
 {box_sostegno()}
 """
     titolo = f"Parcheggi liberi in tempo reale a {citta_txt} | ParkPulse"
@@ -1132,6 +1257,16 @@ def verifica_coerenza(out, catalogo, parcheggi, urls):
             problemi.append(f"{c}: {schede} schede in pagina ma {len(catalogo[c])} parcheggi nel catalogo")
         if not sospesa(c, catalogo[c]) and f"{len(catalogo[c])} parcheggi" not in pag:
             problemi.append(f"{c}: il numero di parcheggi dichiarato non corrisponde al catalogo")
+        if not sospesa(c, catalogo[c]):
+            with open(os.path.join(out, "index.html"), encoding="utf-8") as f:
+                if f"{len(catalogo[c])} parcheggi monitorati" not in f.read():
+                    problemi.append(f"{c}: la home dichiara un numero di parcheggi diverso dalla pagina città")
+            oss = os.path.join(out, "osservatorio", "index.html")
+            if os.path.exists(oss):
+                with open(oss, encoding="utf-8") as f:
+                    t = f.read()
+                if f"{len(catalogo[c])} parcheggi" not in t:
+                    problemi.append(f"{c}: l'Osservatorio non riporta i {len(catalogo[c])} parcheggi monitorati")
         con_pagina = sum(1 for v in catalogo[c] if v["slug"])
         if con_pagina != sum(1 for p in parcheggi if p["citta"] == c):
             problemi.append(f"{c}: link a pagine parcheggio incoerenti")
@@ -1156,6 +1291,7 @@ def main():
                 if args.oggi else datetime.now(timezone.utc))
     oggi = oggi_utc.date()
 
+    info = []
     if args.senza_dati:
         parcheggi, catalogo, tot = [], {c: [] for c in CITTA}, {"n": 0, "primo": None}
     else:
@@ -1188,15 +1324,18 @@ def main():
     # 2. Home e pagine città
     scrivi(os.path.join(out, "index.html"), genera_home(per_citta, catalogo, tot, oggi))
     for c in CITTA:
-        scrivi(os.path.join(out, CITTA[c]["slug"], "index.html"), genera_citta(c, per_citta[c], catalogo[c], oggi))
+        scrivi(os.path.join(out, CITTA[c]["slug"], "index.html"), genera_citta(c, per_citta[c], catalogo[c], oggi,
+                                  [r for r in info if r["citta"] == c]))
 
     # 3. Catalogo per il sito live (nomi, pagine, coordinate, "di solito")
     scrivi(os.path.join(out, "data", "catalogo.json"), json.dumps(
-        {"aggiornato": oggi.isoformat(), "citta": catalogo}, ensure_ascii=False, separators=(",", ":")))
+        {"aggiornato": oggi.isoformat(), "citta": catalogo,
+         "profili": {c: profilo_citta(catalogo[c]) for c in CITTA if catalogo[c]}},
+        ensure_ascii=False, separators=(",", ":")))
 
     # 4. Osservatorio e open data (solo con statistiche)
     if parcheggi:
-        scrivi(os.path.join(out, "osservatorio", "index.html"), genera_osservatorio(parcheggi, tot, oggi))
+        scrivi(os.path.join(out, "osservatorio", "index.html"), genera_osservatorio(parcheggi, tot, oggi, catalogo))
         stats = {
             "fonte": "Osservatorio ParkPulse — https://parkpulse.it/osservatorio/",
             "licenza": "CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/",
