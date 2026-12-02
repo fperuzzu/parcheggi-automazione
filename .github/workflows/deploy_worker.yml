@@ -43,6 +43,59 @@ jobs:
             exit 1
           fi
 
+      - name: Controlla token e Account ID Cloudflare
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python3 - <<'EOF'
+          import json, os, urllib.request
+          tok, acc = os.environ["CF_TOKEN"].strip(), os.environ["CF_ACCOUNT"].strip()
+          def get(path):
+              req = urllib.request.Request("https://api.cloudflare.com/client/v4" + path,
+                                           headers={"Authorization": "Bearer " + tok})
+              try:
+                  with urllib.request.urlopen(req, timeout=20) as r:
+                      return json.load(r)
+              except urllib.error.HTTPError as e:
+                  return json.load(e)
+          problemi, righe = [], []
+          v = get("/user/tokens/verify")
+          if not v.get("success"):
+              problemi.append("Il token CLOUDFLARE_API_TOKEN non è valido (copiato male o scaduto): crealo di nuovo.")
+          else:
+              righe.append("Token valido.")
+              conti = get("/accounts?per_page=50").get("result") or []
+              righe.append("Account visibili dal token: " + (", ".join(c.get("name", "?") for c in conti) or "nessuno"))
+              ids = [c.get("id") for c in conti]
+              if acc not in ids:
+                  zone = get("/zones?name=parkpulse.it").get("result") or []
+                  if zone and zone[0].get("id") == acc:
+                      problemi.append("CLOUDFLARE_ACCOUNT_ID contiene lo Zone ID di parkpulse.it, non l'Account ID. "
+                                      "L'Account ID è nella stessa pagina, sotto «Account ID».")
+                  elif ids:
+                      problemi.append("CLOUDFLARE_ACCOUNT_ID non corrisponde a nessun account del token. "
+                                      "Copia l'Account ID da Workers & Pages (colonna di destra) o dall'indirizzo dash.cloudflare.com/<account-id>.")
+                  else:
+                      problemi.append("Il token non ha accesso a nessun account: ricrealo con il modello «Edit Cloudflare Workers» "
+                                      "e in «Account Resources» scegli il tuo account.")
+              else:
+                  w = get(f"/accounts/{acc}/workers/scripts")
+                  if not w.get("success"):
+                      problemi.append("Il token non ha il permesso Workers Scripts: Edit su questo account: "
+                                      "ricrealo con il modello «Edit Cloudflare Workers».")
+                  else:
+                      righe.append("Permesso Workers: ok.")
+                  z = get("/zones?name=parkpulse.it")
+                  righe.append("parkpulse.it visibile dal token: " + ("sì" if z.get("result") else "no (si userà workers.dev)"))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write("## Controllo Cloudflare\n" + "".join(f"- {r}\n" for r in righe) +
+                      "".join(f"- ❌ {p}\n" for p in problemi))
+          for r in righe: print(r)
+          for p in problemi: print("::error::" + p)
+          raise SystemExit(1 if problemi else 0)
+          EOF
+
       - name: Pubblica con il dominio parkpulse.it
         id: dominio
         continue-on-error: true
