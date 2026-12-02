@@ -263,6 +263,15 @@ def profilo_orario(grid, dows):
 
 FONTI_FERME = set()   # città con almeno un parcheggio dalla serie piatta (fonte bloccata)
 
+# Data nota di interruzione della fonte, mostrata solo finché la città resta sospesa.
+NOTE_SOSPENSIONE = {"Firenze": "dal 1° settembre 2026"}
+
+
+def sospesa(c, catalogo_c):
+    """Città senza dati affidabili: fonte bloccata o nessun parcheggio attivo nello storico.
+    Torna attiva da sola appena lo storico contiene di nuovo dati reali."""
+    return c in FONTI_FERME or not catalogo_c
+
 
 def calcola(griglia, sintesi, info, oggi_utc):
     """Restituisce (parcheggi con statistiche sufficienti, catalogo di tutti i parcheggi attivi)."""
@@ -441,7 +450,7 @@ def nav(attiva=""):
     return f'<nav class="topnav"><a class="logo" href="/">🅿 ParkPulse</a><div class="nav-links">{links}</div></nav>'
 
 
-def pagina(titolo, descrizione, canonical, corpo, jsonld=(), body_attrs="", attiva="", stretta=False):
+def pagina(titolo, descrizione, canonical, corpo, jsonld=(), body_attrs="", attiva="", stretta=False, robots=""):
     ld = "".join(f'<script type="application/ld+json">{json.dumps(j, ensure_ascii=False)}</script>' for j in jsonld)
     return f"""<!DOCTYPE html>
 <html lang="it">
@@ -451,6 +460,7 @@ def pagina(titolo, descrizione, canonical, corpo, jsonld=(), body_attrs="", atti
 <title>{e(titolo)}</title>
 <meta name="description" content="{e(descrizione)}">
 <link rel="canonical" href="{e(canonical)}">
+{f'<meta name="robots" content="{robots}">' if robots else ''}
 <meta property="og:title" content="{e(titolo)}">
 <meta property="og:description" content="{e(descrizione)}">
 <meta property="og:url" content="{e(canonical)}">
@@ -779,10 +789,16 @@ def genera_citta(c, stats, catalogo_c, oggi):
     url = f"{SITE}/{slug}/"
     n_cat = len(catalogo_c)
     posti = sum(v["posti"] for v in catalogo_c)
-    titolo = f"Parcheggi {c} liberi adesso — posti disponibili in tempo reale | ParkPulse"
-    descr = (f"Quanti posti liberi ci sono adesso nei parcheggi di {c}? "
-             + (f"{n_cat} parcheggi e {num(posti)} posti " if n_cat else "Tutti i parcheggi in struttura ")
-             + "in tempo reale da fonti ufficiali, ordinati per disponibilità o distanza, con navigazione in un tocco. Gratis.")
+    sosp = sospesa(c, catalogo_c)
+    quando = NOTE_SOSPENSIONE.get(c, "da alcune settimane")
+    if sosp:
+        titolo = f"Parcheggi {c}: dati in tempo reale sospesi | ParkPulse"
+        descr = (f"La fonte open data ufficiale dei parcheggi di {c} ({CITTA[c]['fonte']}) non si aggiorna {quando}. "
+                 "ParkPulse non mostra numeri non verificati: i dati torneranno appena la fonte riprenderà.")
+    else:
+        titolo = f"Parcheggi {c} liberi adesso: {n_cat} parcheggi in tempo reale | ParkPulse"
+        descr = (f"Quanti posti liberi ci sono adesso nei parcheggi di {c}? {n_cat} parcheggi e {num(posti)} posti "
+                 "in tempo reale da fonti ufficiali, ordinati per disponibilità o distanza. Gratis, senza app.")
 
     # Lista iniziale (visibile anche senza JavaScript e ai motori di ricerca); app.js la sostituisce con i dati live
     if catalogo_c:
@@ -819,6 +835,13 @@ def genera_citta(c, stats, catalogo_c, oggi):
 <p style="margin-top:1rem"><a href="/osservatorio/#{slug}">Classifica completa nell'Osservatorio →</a></p>"""
 
     faq = [
+        (f"Perché non vedo i posti liberi di {c}?",
+         f"La fonte ufficiale ({CITTA[c]['fonte']}) non pubblica dati aggiornati {quando}: ripete sempre gli stessi "
+         "valori. Per non mostrare numeri sbagliati ParkPulse ha sospeso la città; i dati torneranno automaticamente "
+         "appena la fonte riprenderà ad aggiornarsi."),
+        ("Dove trovo i posti liberi in altre città?",
+         "ParkPulse mostra in tempo reale i parcheggi di " + " e ".join(x for x in CITTA if x != c) + "."),
+    ] if sosp else [
         (f"Come trovo parcheggio libero a {c} adesso?",
          f"In questa pagina vedi i posti liberi di tutti i parcheggi in struttura di {c}, aggiornati dalle fonti ufficiali "
          f"({CITTA[c]['fonte']}). Tocca «Vicino a me» per ordinarli per distanza e «Vai» per aprire la navigazione."),
@@ -836,14 +859,15 @@ def genera_citta(c, stats, catalogo_c, oggi):
     faq_html = "".join(f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in faq)
 
     avviso_ferma = ""
-    if c in FONTI_FERME and not stats:
-        avviso_ferma = (f'<p class="avviso"><b>⚠️ La fonte ufficiale di {c} ha smesso di aggiornarsi.</b> '
-                        f'Il servizio open data ({e(CITTA[c]["fonte"])}) ripete da settimane gli stessi valori, quindi '
-                        f'non possiamo mostrare posti liberi affidabili. Appena riprenderà, i dati torneranno qui automaticamente.</p>')
+    if sosp:
+        avviso_ferma = (f'<p class="avviso"><b>Dati di {c} sospesi.</b> La fonte ufficiale '
+                        f'(<a href="{CITTA[c]["fonte_url"]}">{e(CITTA[c]["fonte"])}</a>) non si aggiorna {quando} e ripete '
+                        f'sempre gli stessi valori. Per non mostrarti numeri sbagliati li abbiamo esclusi: torneranno qui '
+                        f'automaticamente appena la fonte riprenderà.</p>')
     corpo = f"""
 <div class="live-head">
-  <h1>Parcheggi liberi a {c}</h1>
-  <p id="stato" class="stato" aria-live="polite"><span class="dot off"></span>Carico i dati in tempo reale…</p>
+  <h1>{'Parcheggi a ' + c if sosp else 'Parcheggi liberi a ' + c}</h1>
+  <p id="stato" class="stato" aria-live="polite"><span class="dot off"></span>{'Dati in tempo reale sospesi' if sosp else 'Carico i dati in tempo reale…'}</p>
 </div>
 <div id="sommario" class="sommario"></div>
 {avviso_ferma}
@@ -879,17 +903,22 @@ Altre città: {' · '.join(f'<a href="/{CITTA[x]["slug"]}/">{x}</a>' for x in CI
         {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
             {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]},
     ]
-    return pagina(titolo, descr, url, corpo, jsonld, f'data-page="citta" data-citta="{c}"', attiva=c)
+    attrs = f'data-page="citta" data-citta="{c}"' + (' data-sospesa="1"' if sosp else "")
+    return pagina(titolo, descr, url, corpo, jsonld, attrs, attiva=c, robots="noindex,follow" if sosp else "")
 
 
 def genera_home(per_citta, catalogo, tot):
     carte = []
     for c in CITTA:
         n = len(catalogo.get(c, []))
+        sosp = sospesa(c, catalogo.get(c, []))
+        sub = (f"dati sospesi: la fonte ufficiale non si aggiorna {NOTE_SOSPENSIONE.get(c, '')}".strip()
+               if sosp else f"{n} parcheggi monitorati")
         carte.append(
-            f'<a class="city-card" href="/{CITTA[c]["slug"]}/" data-citta-card="{c}">'
+            f'<a class="city-card{" off" if sosp else ""}" href="/{CITTA[c]["slug"]}/" data-citta-card="{c}"'
+            + (' data-sospesa="1">' if sosp else '>') +
             f'<span class="cc-name">{c}</span><span class="cc-free" data-free>—</span>'
-            f'<span class="cc-sub" data-sub>{str(n) + " parcheggi monitorati" if n else "posti liberi in tempo reale"}</span>'
+            f'<span class="cc-sub" data-sub>{sub}</span>'
             f'<span class="cc-go" aria-hidden="true">›</span></a>')
     oss = ""
     righe = []
@@ -953,6 +982,31 @@ def scrivi(path, contenuto):
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         f.write(contenuto)
+
+
+def verifica_coerenza(out, catalogo, parcheggi, urls):
+    """Controlla che numeri dichiarati, pagine generate e sitemap coincidano. Restituisce i problemi trovati."""
+    problemi = []
+    for p in parcheggi:
+        if not os.path.exists(os.path.join(out, "parcheggi", p["slug"] + ".html")):
+            problemi.append(f"pagina mancante: {p['slug']}")
+    for c in CITTA:
+        with open(os.path.join(out, CITTA[c]["slug"], "index.html"), encoding="utf-8") as f:
+            pag = f.read()
+        schede = pag.count('<article class="park')
+        if schede != len(catalogo[c]):
+            problemi.append(f"{c}: {schede} schede in pagina ma {len(catalogo[c])} parcheggi nel catalogo")
+        if not sospesa(c, catalogo[c]) and f"{len(catalogo[c])} parcheggi" not in pag:
+            problemi.append(f"{c}: il numero di parcheggi dichiarato non corrisponde al catalogo")
+        con_pagina = sum(1 for v in catalogo[c] if v["slug"])
+        if con_pagina != sum(1 for p in parcheggi if p["citta"] == c):
+            problemi.append(f"{c}: link a pagine parcheggio incoerenti")
+    for u, _ in urls:
+        rel = u[len(SITE):].strip("/")
+        path = os.path.join(out, rel, "index.html") if not rel or u.endswith("/") else os.path.join(out, rel + ".html")
+        if not os.path.exists(path):
+            problemi.append(f"sitemap: {u} non esiste")
+    return problemi
 
 
 def main():
@@ -1054,7 +1108,8 @@ Le statistiche vengono calcolate ogni notte dai dati ufficiali raccolti da ParkP
                       f"{SITE}/osservatorio/", corpo, (), 'data-page="osservatorio"', attiva="Osservatorio", stretta=True))
 
     # 5. Sitemap
-    urls = [(f"{SITE}/", "1.0")] + [(f"{SITE}/{CITTA[c]['slug']}/", "0.9") for c in CITTA]
+    urls = [(f"{SITE}/", "1.0")] + [(f"{SITE}/{CITTA[c]['slug']}/", "0.9") for c in CITTA
+                                     if not sospesa(c, catalogo[c])]
     if parcheggi or os.path.exists(os.path.join(out, "osservatorio", "index.html")):
         urls.append((f"{SITE}/osservatorio/", "0.8"))
     urls += [(f"{SITE}/parcheggi/{p['slug']}", "0.7") for p in parcheggi]
@@ -1065,8 +1120,13 @@ Le statistiche vengono calcolate ogni notte dai dati ufficiali raccolti da ParkP
     xml.append("</urlset>")
     scrivi(os.path.join(out, "sitemap.xml"), "\n".join(xml) + "\n")
 
+    problemi = verifica_coerenza(out, catalogo, parcheggi, urls)
+    for x in problemi:
+        print("INCOERENZA:", x)
     print(f"Generati: home, 3 città, {len(parcheggi)} pagine parcheggio"
           f"{', osservatorio, open data' if parcheggi else ''}, sitemap ({len(urls)} URL)")
+    if problemi:
+        sys.exit(2)   # il workflow non pubblica un sito incoerente
 
 
 if __name__ == "__main__":

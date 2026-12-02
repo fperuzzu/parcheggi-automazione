@@ -172,3 +172,6 @@ footer{border-top:1px solid var(--border);padding:1.6rem 1rem calc(1.6rem + env(
 footer a{color:var(--muted)}
 footer p+p{margin-top:.4rem}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sommario-nota{grid-column:1/-1;font-size:.86rem;color:var(--ok);font-weight:600}
+.stat .v small{font-size:.8rem;color:var(--muted);font-family:var(--font)}
+.city-card.off .cc-free,.city-card.vecchio .cc-free{color:var(--muted)}

@@ -81,6 +81,20 @@
     if (!iso) return "—";
     return new Date(iso).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" });
   }
+  // "alle 21:14" se oggi, altrimenti "il 01/12 alle 21:14" (ora italiana)
+  function fmtQuando(iso) {
+    if (!iso) return "—";
+    var giorno = function (d) { return d.toLocaleDateString("it-IT", { timeZone: "Europe/Rome", day: "2-digit", month: "2-digit" }); };
+    var d = new Date(iso);
+    return (giorno(d) === giorno(new Date()) ? "" : "il " + giorno(d) + " ") + "alle " + fmtOra(iso);
+  }
+  function fmtEta(min) {
+    if (min == null) return "";
+    if (min < 1) return "adesso";
+    if (min < 120) return min + " min fa";
+    if (min < 2880) return Math.round(min / 60) + " ore fa";
+    return Math.round(min / 1440) + " giorni fa";
+  }
   function minutiFa(iso) { return iso ? Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000)) : null; }
   function livello(occ) { return occ == null ? "" : occ < 60 ? "ok" : occ < 85 ? "mid" : "full"; }
   function distanzaKm(a, b, c, d) {
@@ -101,10 +115,12 @@
   }
 
   // Unisce dati live e catalogo (nomi leggibili, pagine, "di solito")
-  function unisci(citta, live, catalogo) {
+  function unisci(citta, live, catalogo, sospesa) {
     var cat = (catalogo.citta && catalogo.citta[citta]) || [];
     var perNome = {};
     cat.forEach(function (c) { perNome[c.nome] = c; });
+    // Città sospesa: la fonte ufficiale ripete valori fermi, quindi i dati "live" non sono affidabili.
+    if (sospesa) return { lista: [], aggiornato: null, live: false, sospesa: true, attesi: 0 };
     var liveCitta = live && live.citta && live.citta[citta];
     var lista = [];
     if (liveCitta && liveCitta.parcheggi && liveCitta.parcheggi.length) {
@@ -118,14 +134,14 @@
           tipico: tipicoAdesso(c)
         });
       });
-      return { lista: lista, aggiornato: liveCitta.aggiornato, live: true };
+      return { lista: lista, aggiornato: liveCitta.aggiornato, live: true, attesi: cat.length };
     }
     var errore = liveCitta && liveCitta.errore ? String(liveCitta.errore) : null;
     cat.forEach(function (c) {
       lista.push({ nome: c.nome, titolo: c.nome_leggibile || c.nome, slug: c.slug, liberi: null, totali: c.posti,
         occ: null, lat: c.lat, lon: c.lon, tipico: tipicoAdesso(c) });
     });
-    return { lista: lista, aggiornato: null, live: false, errore: errore };
+    return { lista: lista, aggiornato: null, live: false, errore: errore, attesi: cat.length };
   }
 
   function badge(p) {
@@ -177,7 +193,7 @@
   var COLORI = { ok: "#0a8f63", mid: "#e0a000", full: "#c0392b", "": "#888" };
 
   // ─── Pagina città ──────────────────────────────────────────────────────
-  function paginaCitta(citta) {
+  function paginaCitta(citta, sospesa) {
     store.set("pp_citta", citta);
     var stato = { dati: null, ordine: "liberi", filtro: "", pos: null };
     var mappa = null, livelloMarker = null;
@@ -206,14 +222,15 @@
       var vis = ordina(d.lista).filter(function (p) { return !f || p.titolo.toLowerCase().indexOf(f) >= 0; });
       elLista.innerHTML = vis.length ? vis.map(cardHTML).join("")
         : '<p class="skeleton">' + (d.lista.length ? "Nessun parcheggio corrisponde alla ricerca."
+          : d.sospesa ? "Nessun dato da mostrare finché la fonte ufficiale non riprenderà ad aggiornarsi."
           : "Nessun dato affidabile disponibile per " + esc(citta) + " in questo momento.") + "</p>";
 
       // Stato e sommario
       var min = minutiFa(d.aggiornato);
       if (d.live) {
         var vecchio = min != null && min > VECCHIO_MIN;
-        elStato.innerHTML = '<span class="dot' + (vecchio ? " warn" : "") + '"></span>Aggiornato alle ' +
-          fmtOra(d.aggiornato) + (min != null ? " · " + (min < 1 ? "adesso" : min + " min fa") : "");
+        elStato.innerHTML = '<span class="dot' + (vecchio ? " warn" : "") + '"></span>Aggiornato ' +
+          fmtQuando(d.aggiornato) + (min != null ? " · " + fmtEta(min) : "");
         elAvviso.hidden = !vecchio;
         if (vecchio) elAvviso.textContent = "La fonte ufficiale non si aggiorna da " +
           (min >= 120 ? Math.round(min / 60) + " ore" : min + " minuti") +
@@ -225,8 +242,15 @@
         elSommario.innerHTML =
           '<div class="stat"><div class="v accent">' + fmtNum(lib) + '</div><div class="l">posti liberi</div></div>' +
           '<div class="stat"><div class="v">' + occ + '%</div><div class="l">occupazione</div></div>' +
-          '<div class="stat"><div class="v">' + d.lista.length + '</div><div class="l">parcheggi' +
-          (piuLiberi ? " · " + piuLiberi + " più liberi del solito" : "") + "</div></div>";
+          '<div class="stat"><div class="v">' + d.lista.length +
+          (d.attesi > d.lista.length ? '<small> su ' + d.attesi + "</small>" : "") +
+          '</div><div class="l">' + (d.attesi > d.lista.length ? "parcheggi con dati adesso" : "parcheggi") + "</div></div>" +
+          (piuLiberi ? '<p class="sommario-nota">' + piuLiberi + (piuLiberi === 1 ? " parcheggio è più libero" : " parcheggi sono più liberi") +
+            " del solito a quest'ora</p>" : "");
+      } else if (d.sospesa) {
+        elStato.innerHTML = '<span class="dot off"></span>Dati in tempo reale sospesi';
+        elAvviso.hidden = true;   // l'avviso dettagliato è già nella pagina
+        elSommario.innerHTML = "";
       } else {
         elStato.innerHTML = '<span class="dot off"></span>Dati in tempo reale non disponibili';
         elAvviso.hidden = false;
@@ -287,7 +311,7 @@
 
     function aggiorna() {
       return Promise.all([caricaLive(), caricaCatalogo()]).then(function (r) {
-        stato.dati = unisci(citta, r[0], r[1]);
+        stato.dati = unisci(citta, r[0], r[1], sospesa);
         render();
       });
     }
@@ -339,12 +363,16 @@
     Promise.all([caricaLive(), caricaCatalogo()]).then(function (r) {
       $$("[data-citta-card]").forEach(function (card) {
         var citta = card.getAttribute("data-citta-card");
-        var d = unisci(citta, r[0], r[1]);
+        var d = unisci(citta, r[0], r[1], card.hasAttribute("data-sospesa"));
+        if (d.sospesa) return;   // il testo statico spiega già la sospensione
         var elFree = $("[data-free]", card), elSub = $("[data-sub]", card);
         if (d.live) {
           var lib = d.lista.reduce(function (s, p) { return s + (p.liberi || 0); }, 0);
           elFree.textContent = fmtNum(lib);
-          elSub.textContent = "posti liberi in " + d.lista.length + " parcheggi · ore " + fmtOra(d.aggiornato);
+          var m = minutiFa(d.aggiornato);
+          elSub.textContent = "posti liberi in " + d.lista.length + " parcheggi · aggiornato " + fmtQuando(d.aggiornato) +
+            (m > VECCHIO_MIN ? " (" + fmtEta(m) + ")" : "");
+          if (m > VECCHIO_MIN) card.classList.add("vecchio");
         } else if (d.errore && d.errore.indexOf("ferma") >= 0) {
           elFree.textContent = "—";
           elSub.textContent = "fonte ufficiale ferma: dati non disponibili";
@@ -389,7 +417,7 @@
       if (p.liberi != null) {
         parti.push('<div class="free">' + fmtNum(p.liberi) + "<small>posti liberi adesso</small></div>");
         parti.push("<div><b>" + p.occ + "% occupato</b> su " + fmtNum(p.totali) + " posti<br>" +
-          '<span class="note">Aggiornato alle ' + fmtOra(d.aggiornato) + "</span>" +
+          '<span class="note">Aggiornato ' + fmtQuando(d.aggiornato) + " · " + fmtEta(minutiFa(d.aggiornato)) + "</span>" +
           (p.tipico != null ? '<br><span class="note">Di solito a quest\'ora: ' + Math.round(p.tipico) + "%</span>" : "") +
           "<div>" + badge(p) + "</div></div>");
       } else {
@@ -408,7 +436,7 @@
   });
   var body = document.body;
   var pagina = body.getAttribute("data-page");
-  if (pagina === "citta") paginaCitta(body.getAttribute("data-citta"));
+  if (pagina === "citta") paginaCitta(body.getAttribute("data-citta"), body.hasAttribute("data-sospesa"));
   else if (pagina === "home") paginaHome();
   else if (pagina === "parcheggio") paginaParcheggio(body.getAttribute("data-citta"), body.getAttribute("data-nome"));
 
