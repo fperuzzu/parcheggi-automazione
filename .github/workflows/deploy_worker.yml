@@ -85,7 +85,32 @@ jobs:
                       problemi.append("Il token non ha il permesso Workers Scripts: Edit su questo account: "
                                       "ricrealo con il modello «Edit Cloudflare Workers».")
                   else:
-                      righe.append("Permesso Workers: ok.")
+                      righe.append("Lettura Worker: ok.")
+                      import uuid
+                      b = "----pp" + uuid.uuid4().hex
+                      meta = json.dumps({"main_module": "t.js", "compatibility_date": "2024-01-01"})
+                      corpo = (f"--{b}\r\nContent-Disposition: form-data; name=\"metadata\"\r\nContent-Type: application/json\r\n\r\n{meta}\r\n"
+                               f"--{b}\r\nContent-Disposition: form-data; name=\"t.js\"; filename=\"t.js\"\r\nContent-Type: application/javascript+module\r\n\r\n"
+                               "export default { fetch() { return new Response('ok'); } };\r\n"
+                               f"--{b}--\r\n").encode()
+                      def chiama(metodo, path, data=None, ct=None):
+                          h = {"Authorization": "Bearer " + tok}
+                          if ct: h["Content-Type"] = ct
+                          req = urllib.request.Request("https://api.cloudflare.com/client/v4" + path, data=data, headers=h, method=metodo)
+                          try:
+                              with urllib.request.urlopen(req, timeout=30) as r:
+                                  return json.load(r)
+                          except urllib.error.HTTPError as e:
+                              return json.load(e)
+                      up = chiama("PUT", f"/accounts/{acc}/workers/scripts/parkpulse-prova", corpo, f"multipart/form-data; boundary={b}")
+                      if up.get("success"):
+                          righe.append("Scrittura Worker: ok.")
+                          chiama("DELETE", f"/accounts/{acc}/workers/scripts/parkpulse-prova?force=true")
+                      else:
+                          err = "; ".join(f"{x.get('code')} {x.get('message')}" for x in up.get("errors", []))
+                          print("Risposta Cloudflare alla prova di scrittura:", err)
+                          problemi.append("Il token può leggere ma non pubblicare Worker (" + err + "). Ricrealo con il modello "
+                                          "«Edit Cloudflare Workers» (permesso Account → Workers Scripts → Edit) sul tuo account.")
                   z = get("/zones?name=parkpulse.it")
                   righe.append("parkpulse.it visibile dal token: " + ("sì" if z.get("result") else "no (si userà workers.dev)"))
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
@@ -103,6 +128,7 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
           workingDirectory: worker
           command: deploy
 
@@ -124,6 +150,7 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
           workingDirectory: worker
           command: deploy
 
