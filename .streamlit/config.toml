@@ -1,0 +1,8 @@
+# Stessi colori del sito parkpulse.it (tema scuro)
+[theme]
+base = "dark"
+primaryColor = "#ff9a1f"
+backgroundColor = "#0d0d13"
+secondaryBackgroundColor = "#16161f"
+textColor = "#f2f2f7"
+font = "sans serif"

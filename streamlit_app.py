@@ -25,14 +25,14 @@ import io
 # CONFIG
 # ─────────────────────────────────────────────
 st.set_page_config(
-    page_title="ParkPulse — Parcheggi in Tempo Reale | Bologna Torino Firenze",
+    page_title="ParkPulse Dashboard — analisi storica dei parcheggi",
     page_icon="🅿",
     layout="wide",
     initial_sidebar_state="auto",
 )
 
 LOGO_URL = "https://raw.githubusercontent.com/parkpulse/main/logo.png"
-PALETTE  = ["#ff8c00", "#00c864", "#00b4ff", "#ff3c3c", "#b57fff", "#ffd700"]
+PALETTE  = ["#ff9a1f", "#00c864", "#00b4ff", "#ff3c3c", "#b57fff", "#ffd700"]
 
 # Coordinate fallback per Bologna (l'API le include già nella risposta)
 COORDINATE_FALLBACK_BO = {
@@ -205,74 +205,73 @@ _components.html(f"""
 # ─────────────────────────────────────────────
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;600&display=swap');
 
 html, body, [data-testid="stAppViewContainer"] {
-    background-color: #0a0a0f !important;
+    background-color: #0d0d13 !important;
     color: #e8e6e0 !important;
 }
 [data-testid="stAppViewContainer"] {
     background:
         radial-gradient(ellipse 80% 50% at 20% 10%, rgba(255,140,0,0.06) 0%, transparent 60%),
         radial-gradient(ellipse 60% 40% at 80% 80%, rgba(0,180,255,0.04) 0%, transparent 60%),
-        #0a0a0f;
+        #0d0d13;
 }
 [data-testid="stHeader"], [data-testid="stToolbar"] { display:none !important; }
-[data-testid="stSidebar"] { background:#0f0f16 !important; border-right:1px solid #1e1e2e; }
+[data-testid="stSidebar"] { background:#16161f !important; border-right:1px solid #2b2b3b; }
 
-h1,h2,h3,h4 { font-family:'Bebas Neue',sans-serif !important; letter-spacing:0.05em; }
-p,span,div,label { font-family:'DM Sans',sans-serif !important; }
+h1,h2,h3,h4 { font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif !important; letter-spacing:0.05em; }
+p,span,div,label { font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif !important; }
 /* Non sovrascrivere il font delle icone di Streamlit (altrimenti compare il nome testuale dell icona) */
 [data-testid="stIconMaterial"], span[class*="material-symbols"], span[class*="material-icons"] {
     font-family:'Material Symbols Rounded' !important;
 }
 
 [data-testid="metric-container"] {
-    background:#111118 !important; border:1px solid #1e1e2e !important;
+    background:#16161f !important; border:1px solid #2b2b3b !important;
     border-radius:2px !important; padding:1rem 1.2rem !important;
     transition:border-color 0.2s;
 }
-[data-testid="metric-container"]:hover { border-color:#ff8c00 !important; }
+[data-testid="metric-container"]:hover { border-color:#ff9a1f !important; }
 [data-testid="metric-container"] label {
-    font-family:'DM Mono',monospace !important; font-size:0.7rem !important;
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif !important; font-size:0.7rem !important;
     text-transform:uppercase; letter-spacing:0.1em; color:#666 !important;
 }
 [data-testid="metric-container"] [data-testid="stMetricValue"] {
-    font-family:'Bebas Neue',sans-serif !important; font-size:2.2rem !important;
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif !important; font-size:2.2rem !important;
     color:#e8e6e0 !important;
 }
 [data-testid="metric-container"] [data-testid="stMetricDelta"] {
-    font-family:'DM Mono',monospace !important; font-size:0.72rem !important;
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif !important; font-size:0.72rem !important;
 }
 
-hr { border-color:#1e1e2e !important; margin:1.5rem 0; }
+hr { border-color:#2b2b3b !important; margin:1.5rem 0; }
 ::-webkit-scrollbar { width:4px; height:4px; }
-::-webkit-scrollbar-track { background:#0a0a0f; }
-::-webkit-scrollbar-thumb { background:#ff8c00; border-radius:2px; }
+::-webkit-scrollbar-track { background:#0d0d13; }
+::-webkit-scrollbar-thumb { background:#ff9a1f; border-radius:2px; }
 
 div[data-baseweb="select"] > div,
 [data-testid="stDateInput"] > div > div {
-    background:#111118 !important; border:1px solid #1e1e2e !important;
+    background:#16161f !important; border:1px solid #2b2b3b !important;
     border-radius:2px !important; color:#e8e6e0 !important;
 }
 
 .section-label {
-    font-family:'DM Mono',monospace; font-size:0.65rem;
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; font-size:0.65rem;
     text-transform:uppercase; letter-spacing:0.15em; color:#444; margin-bottom:0.3rem;
 }
 .section-title {
-    font-family:'Bebas Neue',sans-serif; font-size:1.8rem;
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; font-size:1.8rem;
     letter-spacing:0.05em; margin:0; line-height:1;
 }
 .pill { display:inline-block; padding:2px 10px; border-radius:20px;
-        font-family:'DM Mono',monospace; font-size:0.7rem; font-weight:500; letter-spacing:0.05em; }
+        font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; font-size:0.7rem; font-weight:500; letter-spacing:0.05em; }
 .pill-green  { background:rgba(0,200,100,0.12);  color:#00c864; border:1px solid #00c86430; }
 .pill-orange { background:rgba(255,160,0,0.12);  color:#ffa000; border:1px solid #ffa00030; }
 .pill-red    { background:rgba(255,60,60,0.12);  color:#ff3c3c; border:1px solid #ff3c3c30; }
 .city-tab { display:inline-block; padding:4px 16px; border-radius:2px; cursor:pointer;
-            font-family:'DM Mono',monospace; font-size:0.75rem; letter-spacing:0.1em;
+            font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; font-size:0.75rem; letter-spacing:0.1em;
             text-transform:uppercase; margin-right:6px;
-            border:1px solid #1e1e2e; color:#666; }
+            border:1px solid #2b2b3b; color:#666; }
 
 /* TOP BAR */
 .topbar {
@@ -284,34 +283,34 @@ div[data-baseweb="select"] > div,
     display:flex; align-items:center; gap:10px;
 }
 .topbar-title {
-    font-family:'DM Mono',monospace; font-size:0.85rem;
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; font-size:0.85rem;
     font-weight:500; color:#e8e6e0; letter-spacing:0.06em;
 }
 .topbar-sub {
-    font-family:'DM Mono',monospace; font-size:0.62rem;
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; font-size:0.62rem;
     color:#444; letter-spacing:0.08em; margin-top:1px;
 }
 .topbar-time {
-    font-family:'DM Mono',monospace; font-size:0.65rem; color:#444;
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; font-size:0.65rem; color:#444;
 }
 
 /* KPI CARDS */
 .kpi-grid { display:flex; gap:12px; margin:0.8rem 0 1.2rem 0; }
 .kpi-card {
-    flex:1; background:#0f0f18; border:1px solid #1e1e2e;
+    flex:1; background:#16161f; border:1px solid #2b2b3b;
     border-radius:4px; padding:1rem 1.2rem;
     transition:border-color 0.2s;
 }
-.kpi-card:hover { border-color:#ff8c0055; }
+.kpi-card:hover { border-color:#ff9a1f55; }
 .kpi-num {
-    font-family:'Bebas Neue',sans-serif; font-size:2.6rem;
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; font-size:2.6rem;
     line-height:1; color:#e8e6e0; letter-spacing:0.02em;
 }
 .kpi-num.green  { color:#00c864; }
 .kpi-num.orange { color:#ffa000; }
 .kpi-num.red    { color:#ff3c3c; }
 .kpi-label {
-    font-family:'DM Mono',monospace; font-size:0.62rem;
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; font-size:0.62rem;
     color:#555; text-transform:uppercase; letter-spacing:0.12em;
     margin-top:4px;
 }
@@ -319,22 +318,22 @@ div[data-baseweb="select"] > div,
 /* PARKING CARDS */
 .park-grid { display:flex; flex-wrap:wrap; gap:10px; margin:0.6rem 0 1.2rem 0; }
 .park-card {
-    background:#0f0f18; border:1px solid #1e1e2e; border-radius:4px;
+    background:#16161f; border:1px solid #2b2b3b; border-radius:4px;
     padding:0.85rem 1rem; min-width:140px; flex:1;
     transition:border-color 0.2s, background 0.2s;
 }
 .park-card:hover { background:#141420; border-color:#333; }
 .park-card-name {
-    font-family:'DM Mono',monospace; font-size:0.68rem;
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; font-size:0.68rem;
     color:#777; text-transform:uppercase; letter-spacing:0.1em;
     margin-bottom:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
 .park-card-num {
-    font-family:'Bebas Neue',sans-serif; font-size:2rem;
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; font-size:2rem;
     line-height:1; margin-bottom:2px;
 }
 .park-card-sub {
-    font-family:'DM Mono',monospace; font-size:0.65rem; color:#555;
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; font-size:0.65rem; color:#555;
 }
 .park-card-bar {
     height:2px; border-radius:1px; margin-top:8px; background:#1a1a24;
@@ -344,7 +343,7 @@ div[data-baseweb="select"] > div,
 
 /* TAB BUTTONS */
 [data-testid="stButton"] > button {
-    font-family:'DM Mono',monospace !important;
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif !important;
     font-size:0.72rem !important;
     letter-spacing:0.1em !important;
     text-transform:uppercase !important;
@@ -353,9 +352,9 @@ div[data-baseweb="select"] > div,
     transition:all 0.15s !important;
 }
 [data-testid="stButton"] > button[kind="primary"] {
-    background:#ff8c00 !important;
-    border-color:#ff8c00 !important;
-    color:#0a0a0f !important;
+    background:#ff9a1f !important;
+    border-color:#ff9a1f !important;
+    color:#0d0d13 !important;
     font-weight:600 !important;
 }
 [data-testid="stButton"] > button[kind="secondary"] {
@@ -370,7 +369,7 @@ div[data-baseweb="select"] > div,
 
 /* HERO */
 .hero-pitch {
-    font-family:'DM Sans',sans-serif; font-size:0.88rem;
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; font-size:0.88rem;
     color:#666; line-height:1.6; max-width:520px;
     margin-top:2px;
 }
@@ -380,21 +379,21 @@ div[data-baseweb="select"] > div,
 .city-cards { display:flex; gap:8px; margin:0.4rem 0; }
 .city-card {
     flex:1; padding:10px 14px; border-radius:4px; cursor:pointer;
-    border:1px solid #1e1e2e; background:#0f0f18;
+    border:1px solid #2b2b3b; background:#16161f;
     transition:all 0.15s; text-align:center;
 }
 .city-card.active {
-    border-color:#ff8c00;
+    border-color:#ff9a1f;
     background: rgba(255,140,0,0.08);
 }
 .city-card:hover:not(.active) { border-color:#333; background:#141420; }
 .city-card-flag { font-size:1.2rem; display:block; margin-bottom:2px; }
 .city-card-name {
-    font-family:'DM Mono',monospace; font-size:0.7rem;
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; font-size:0.7rem;
     letter-spacing:0.1em; text-transform:uppercase;
     color:#888;
 }
-.city-card.active .city-card-name { color:#ff8c00; }
+.city-card.active .city-card-name { color:#ff9a1f; }
 
 /* INSIGHT CARDS */
 .insight-grid { display:flex; gap:10px; margin:0.6rem 0 1rem 0; }
@@ -403,24 +402,24 @@ div[data-baseweb="select"] > div,
     border-radius:4px; padding:0.8rem 1rem;
 }
 .insight-val {
-    font-family:'Bebas Neue',sans-serif; font-size:1.6rem;
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; font-size:1.6rem;
     color:#e8e6e0; line-height:1;
 }
 .insight-val.orange { color:#ffa000; }
 .insight-val.green  { color:#00c864; }
 .insight-label {
-    font-family:'DM Mono',monospace; font-size:0.58rem;
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; font-size:0.58rem;
     color:#444; text-transform:uppercase; letter-spacing:0.12em;
     margin-top:3px;
 }
 
 /* SIDEBAR CTA */
 .cta-block {
-    background:#0f0f18; border:1px solid #1e1e2e; border-radius:4px;
+    background:#16161f; border:1px solid #2b2b3b; border-radius:4px;
     padding:1rem; margin-bottom:0.8rem;
 }
 .cta-title {
-    font-family:'DM Mono',monospace; font-size:0.68rem;
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; font-size:0.68rem;
     color:#888; text-transform:uppercase; letter-spacing:0.1em;
     margin-bottom:0.5rem;
 }
@@ -428,15 +427,15 @@ div[data-baseweb="select"] > div,
     display:block; width:100%; padding:8px;
     background:transparent; border:1px solid #2a2a3a;
     border-radius:3px; color:#aaa;
-    font-family:'DM Mono',monospace; font-size:0.68rem;
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; font-size:0.68rem;
     letter-spacing:0.08em; text-align:center;
     cursor:pointer; margin-bottom:6px;
     text-decoration:none; transition:all 0.15s;
 }
-.cta-btn:hover { border-color:#ff8c00; color:#ff8c00; }
+.cta-btn:hover { border-color:#ff9a1f; color:#ff9a1f; }
 .cta-btn.primary {
-    background:#ff8c00; border-color:#ff8c00;
-    color:#0a0a0f; font-weight:600;
+    background:#ff9a1f; border-color:#ff9a1f;
+    color:#0d0d13; font-weight:600;
 }
 
 /* ALERT soft */
@@ -446,7 +445,7 @@ div[data-baseweb="select"] > div,
     border-left:3px solid #ffa000;
     padding:0.5rem 0.9rem; border-radius:3px;
     margin-bottom:0.9rem;
-    font-family:'DM Mono',monospace; font-size:0.72rem; color:#cc8800;
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; font-size:0.72rem; color:#cc8800;
 }
 </style>
 """, unsafe_allow_html=True)
@@ -857,9 +856,9 @@ def scarica_dataset_csv(citta: str, giorni: int = 7) -> bytes:
 with st.sidebar:
     st.markdown("""
     <div style="padding:0.5rem 0 1rem 0">
-        <div style="font-family:'Bebas Neue',sans-serif;font-size:1.6rem;
-                    letter-spacing:0.05em;color:#ff8c00">ParkPulse</div>
-        <div style="font-family:'DM Mono',monospace;font-size:0.6rem;
+        <div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:1.6rem;
+                    letter-spacing:0.05em;color:#ff9a1f">ParkPulse</div>
+        <div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:0.6rem;
                     color:#444;text-transform:uppercase;letter-spacing:0.12em">
             Italy Parking Monitor
         </div>
@@ -871,7 +870,7 @@ with st.sidebar:
     st.markdown("""
     <div class="cta-block">
         <div class="cta-title">📥 Dataset</div>
-        <div style="font-family:'DM Mono',monospace;font-size:0.6rem;
+        <div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:0.6rem;
                     color:#555;margin-bottom:8px;line-height:1.6">
             Storico completo · CSV · libero<br>
             Aggiornato ogni 15 min da GitHub Actions
@@ -911,7 +910,7 @@ with st.sidebar:
     st.markdown("""
     <div class="cta-block">
         <div class="cta-title">🔌 API Access</div>
-        <div style="font-family:'DM Mono',monospace;font-size:0.6rem;
+        <div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:0.6rem;
                     color:#555;margin-bottom:8px;line-height:1.6">
             Integra i dati nella tua app.<br>
             Contattaci per accesso e pricing.
@@ -919,7 +918,7 @@ with st.sidebar:
         <a class="cta-btn"
            href="mailto:info@parkpulse.it?subject=ParkPulse API Access"
            style="display:block;text-align:center;padding:7px;border:1px solid #2a2a3a;
-                  border-radius:3px;color:#aaa;font-family:'DM Mono',monospace;
+                  border-radius:3px;color:#aaa;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
                   font-size:0.68rem;text-decoration:none;">
             Richiedi accesso →
         </a>
@@ -932,7 +931,7 @@ with st.sidebar:
     st.markdown("""
     <div class="cta-block" style="border-color:#2a1f00">
         <div class="cta-title" style="color:#cc8800">☕ Sostieni il progetto</div>
-        <div style="font-family:'DM Mono',monospace;font-size:0.6rem;
+        <div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:0.6rem;
                     color:#555;margin-bottom:10px;line-height:1.7">
             ParkPulse è gratuito e open data.<br>
             Se lo trovi utile, offrimi un caffè ☕
@@ -940,9 +939,9 @@ with st.sidebar:
         <a href="https://paypal.me/parkpulse/3EUR"
            target="_blank"
            style="display:block;text-align:center;padding:9px;
-                  background:linear-gradient(135deg,#ff8c00,#e67e00);
-                  border-radius:3px;color:#0a0a0f;
-                  font-family:'DM Mono',monospace;font-size:0.72rem;
+                  background:linear-gradient(135deg,#ff9a1f,#e67e00);
+                  border-radius:3px;color:#0d0d13;
+                  font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:0.72rem;
                   font-weight:700;letter-spacing:0.08em;text-decoration:none;">
             ☕ Offrimi un caffè (3€)
         </a>
@@ -955,7 +954,7 @@ with st.sidebar:
         <a href="https://t.me/parkpulse_it_bot" target="_blank"
            style="display:block;text-align:center;padding:9px 0;
                   background:#229ED9;border-radius:3px;color:white;
-                  font-family:'DM Mono',monospace;font-size:0.72rem;
+                  font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:0.72rem;
                   font-weight:700;letter-spacing:0.08em;text-decoration:none">
             ✈️ Aggiornamenti su Telegram
         </a>
@@ -971,15 +970,15 @@ with st.sidebar:
         st.markdown(f"""
         <div style="display:flex;justify-content:space-between;align-items:center;
                     padding:5px 0;border-bottom:1px solid #111120;
-                    font-family:'DM Mono',monospace;font-size:0.68rem">
+                    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:0.68rem">
             <span style="color:#888">{emoji} {city}</span>
             <a href="https://parkpulse.it/{city.lower()}/" target="_blank"
-               style="color:#ff8c00;text-decoration:none">orari migliori →</a>
+               style="color:#ff9a1f;text-decoration:none">orari migliori →</a>
         </div>
         """, unsafe_allow_html=True)
 
     st.markdown("""
-    <div style="margin-top:1.2rem;font-family:'DM Mono',monospace;
+    <div style="margin-top:1.2rem;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
                 font-size:0.58rem;color:#2a2a3a;line-height:1.8">
         Dati aggiornati ogni 15 min<br>
         Fonti: Comune di Bologna,<br>
@@ -997,15 +996,19 @@ col_hero, col_time = st.columns([5, 2])
 with col_hero:
     st.markdown("""
     <div style="padding:0.2rem 0 0.6rem 0">
-        <div style="display:flex;align-items:baseline;gap:10px">
-            <span style="font-family:'Bebas Neue',sans-serif;font-size:1.6rem;
-                         color:#ff8c00;letter-spacing:0.05em">ParkPulse</span>
-            <span style="font-family:'DM Mono',monospace;font-size:0.62rem;
-                         color:#333;letter-spacing:0.1em">BETA</span>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <a href="https://parkpulse.it/" target="_self" style="display:inline-flex;align-items:center;gap:8px;
+               text-decoration:none;color:#f2f2f7;font-weight:800;font-size:1.3rem">
+               <span style="display:inline-grid;place-items:center;width:28px;height:28px;border-radius:7px;
+                            background:#ff9a1f;color:#fff;font-size:1rem">P</span>ParkPulse</a>
+            <span style="font-size:0.85rem;font-weight:700;color:#9a9ab0;border:1px solid #2b2b3b;
+                         border-radius:99px;padding:2px 10px">Dashboard · analisi storica</span>
+            <a href="https://parkpulse.it/" target="_self" style="font-size:0.85rem;color:#ff9a1f;
+               text-decoration:none;margin-left:auto">← Torna a parkpulse.it</a>
         </div>
         <div class="hero-pitch">
-            Posti liberi nei parcheggi di Bologna, Torino e Firenze, in tempo reale.<br>
-            <b>Controlla prima di partire, scegli il parcheggio giusto, risparmia giri a vuoto.</b>
+            Analisi storica, grafici e download dei dati dei parcheggi di Bologna, Torino e Firenze.<br>
+            <b>Per i posti liberi adesso usa <a href="https://parkpulse.it/" target="_self" style="color:#ff9a1f">parkpulse.it</a>.</b>
         </div>
     </div>
     """, unsafe_allow_html=True)
@@ -1059,7 +1062,7 @@ st.markdown(f"""
 <a href="https://parkpulse.it/{citta_sel.lower()}/" target="_blank" style="display:block;text-decoration:none;
    background:rgba(255,140,0,0.08);border:1px solid rgba(255,140,0,0.35);border-radius:10px;
    padding:0.8rem 1.1rem;margin:0.4rem 0 0.8rem 0;color:#e8e6e0;font-size:0.9rem">
-   ⚡ <b style="color:#ff8c00">Nuova versione più veloce:</b> posti liberi, mappa e «vicino a me» in un tocco su
+   ⚡ <b style="color:#ff9a1f">Nuova versione più veloce:</b> posti liberi, mappa e «vicino a me» in un tocco su
    <b>parkpulse.it/{citta_sel.lower()}</b> →
    <span style="display:block;font-size:0.75rem;color:#888;margin-top:2px">Questa pagina resta per l'analisi storica e il download dei dati.</span>
 </a>
@@ -1087,24 +1090,24 @@ live_disponibile = not df_live.empty
 if snapshot_ora is not None and live_disponibile:
     minuti = max(0, int((adesso() - snapshot_ora).total_seconds() // 60))
     st.markdown(f"""
-    <div style="background:#0f0f1a;border:1px solid #2a2a3e;border-left:3px solid #ff8c00;
+    <div style="background:#0f0f1a;border:1px solid #2a2a3e;border-left:3px solid #ff9a1f;
                 padding:.7rem 1.1rem;border-radius:2px;margin-bottom:1rem;
-                font-family:'DM Mono',monospace;font-size:0.72rem;color:#999">
-        🕒 Dati dell'ultima rilevazione ufficiale delle <b style="color:#ff8c00">{snapshot_ora.strftime('%H:%M')}</b>
+                font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:0.72rem;color:#999">
+        🕒 Dati dell'ultima rilevazione ufficiale delle <b style="color:#ff9a1f">{snapshot_ora.strftime('%H:%M')}</b>
         ({minuti} min fa) — aggiornati ogni 15 minuti.
     </div>
     """, unsafe_allow_html=True)
 elif not live_disponibile:
     st.markdown(f"""
-    <div style="background:#0f0f1a;border:1px solid #2a2a3e;border-left:3px solid #ff8c00;
-                padding:1rem 1.4rem;border-radius:2px;margin-bottom:1.2rem;font-family:'DM Mono',monospace;">
-        <div style="color:#ff8c00;font-size:0.8rem;font-weight:500;letter-spacing:0.08em;margin-bottom:0.3rem">
+    <div style="background:#0f0f1a;border:1px solid #2a2a3e;border-left:3px solid #ff9a1f;
+                padding:1rem 1.4rem;border-radius:2px;margin-bottom:1.2rem;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;">
+        <div style="color:#ff9a1f;font-size:0.8rem;font-weight:500;letter-spacing:0.08em;margin-bottom:0.3rem">
             ⚡ DATI MOMENTANEAMENTE NON DISPONIBILI — {citta_sel.upper()}
         </div>
         <div style="color:#888;font-size:0.72rem;line-height:1.6">
             La fonte ufficiale di {citta_sel} non sta rispondendo. Riprova tra qualche minuto.<br>
             Intanto puoi consultare gli
-            <a href="https://parkpulse.it/{citta_sel.lower()}/" target="_blank" style="color:#ff8c00">orari migliori per ogni parcheggio</a>
+            <a href="https://parkpulse.it/{citta_sel.lower()}/" target="_blank" style="color:#ff9a1f">orari migliori per ogni parcheggio</a>
             o il <b>trend storico</b> qui sotto.
         </div>
     </div>
@@ -1243,19 +1246,19 @@ if live_disponibile:
                     prob  = int(row_o["prob_libero"])
                     col_p = "#00c864" if prob >= 50 else "#ffa000" if prob >= 25 else "#ff3c3c"
                     is_now = int(row_o["ora"]) == ora_attuale
-                    bg_now = "background:#ff8c0018;border-radius:4px;" if is_now else ""
-                    ora_now = ora_label + ('<br><span style="color:#ff8c00;font-size:0.55rem">ORA</span>' if is_now else "")
+                    bg_now = "background:#ff9a1f18;border-radius:4px;" if is_now else ""
+                    ora_now = ora_label + ('<br><span style="color:#ff9a1f;font-size:0.55rem">ORA</span>' if is_now else "")
                     prob_items += (
                         '<div style="text-align:center;padding:8px 4px;' + bg_now + '">'
-                        '<div style="font-family:DM Mono,monospace;font-size:0.62rem;color:#555">'
+                        '<div style="font-family:system-ui,sans-serif;font-size:0.62rem;color:#555">'
                         + ora_now +
-                        '</div><div style="font-family:Bebas Neue,sans-serif;font-size:1.3rem;color:'
+                        '</div><div style="font-family:system-ui,sans-serif;font-weight:800;font-size:1.3rem;color:'
                         + col_p + ';line-height:1.1">' + str(prob) + '%</div></div>'
                     )
                 n_cols = str(len(ore_mostra))
                 prob_html = (
                     '<div style="margin-top:1rem;padding-top:1rem;border-top:1px solid #1a1a24">'
-                    '<div style="font-family:DM Mono,monospace;font-size:0.62rem;color:#555;'
+                    '<div style="font-family:system-ui,sans-serif;font-size:0.62rem;color:#555;'
                     'text-transform:uppercase;letter-spacing:0.12em;margin-bottom:8px">'
                     "📊 Probabilità di trovare posto — prossime ore</div>"
                     '<div style="display:grid;grid-template-columns:repeat(' + n_cols + ',1fr);gap:4px">'
@@ -1283,38 +1286,38 @@ if live_disponibile:
         nome  = str(row_s["nome"])
         lib   = str(int(row_s["liberi"]))
         sugg_cards += (
-            '<div style="background:#0f0f18;border:1px solid #1e1e2e;border-radius:8px;'
+            '<div style="background:#16161f;border:1px solid #2b2b3b;border-radius:8px;'
             'padding:1rem 1.2rem;display:flex;align-items:center;'
             'justify-content:space-between;gap:1rem;flex-wrap:wrap">'
             '<div>'
-            '<div style="font-family:DM Mono,monospace;font-size:0.6rem;'
+            '<div style="font-family:system-ui,sans-serif;font-size:0.6rem;'
             'color:#555;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:4px">'
             + rank + " " + label + "</div>"
-            '<div style="font-family:DM Sans,sans-serif;font-size:1rem;'
+            '<div style="font-family:system-ui,sans-serif;font-size:1rem;'
             'font-weight:600;color:#e8e6e0">' + em + " " + nome + "</div>"
-            '<div style="font-family:DM Mono,monospace;font-size:0.72rem;'
+            '<div style="font-family:system-ui,sans-serif;font-size:0.72rem;'
             'color:#666;margin-top:2px">'
             + lib + " liberi · " + str(occ_s) + "% occupato</div>"
             "</div>"
             '<div style="display:flex;gap:8px;flex-shrink:0">'
             '<a href="' + url + '" target="_blank" '
-            'style="padding:8px 16px;background:#ff8c00;color:#0a0a0f;'
-            'border-radius:4px;text-decoration:none;font-family:DM Mono,monospace;'
+            'style="padding:8px 16px;background:#ff9a1f;color:#0d0d13;'
+            'border-radius:4px;text-decoration:none;font-family:system-ui,sans-serif;'
             'font-size:0.72rem;font-weight:700;white-space:nowrap">🗺 Naviga</a>'
             '<a href="' + waze + '" target="_blank" '
-            'style="padding:8px 12px;background:#0f0f18;color:#08b3ff;'
+            'style="padding:8px 12px;background:#16161f;color:#08b3ff;'
             'border:1px solid #08b3ff44;border-radius:4px;text-decoration:none;'
-            'font-family:DM Mono,monospace;font-size:0.72rem;white-space:nowrap">Waze</a>'
+            'font-family:system-ui,sans-serif;font-size:0.72rem;white-space:nowrap">Waze</a>'
             "</div></div>"
         )
 
     trova_html = (
-        '<div style="background:#080810;border:1px solid #ff8c0033;border-radius:10px;'
+        '<div style="background:#080810;border:1px solid #ff9a1f33;border-radius:10px;'
         'padding:1.2rem 1.4rem;margin-bottom:1.2rem">'
-        '<div style="font-family:Bebas Neue,sans-serif;font-size:1.4rem;'
-        'color:#ff8c00;letter-spacing:0.04em;margin-bottom:0.2rem">'
+        '<div style="font-family:system-ui,sans-serif;font-weight:800;font-size:1.4rem;'
+        'color:#ff9a1f;letter-spacing:0.04em;margin-bottom:0.2rem">'
         "🚗 Trova Parcheggio Ora — " + citta_sel + "</div>"
-        '<div style="font-family:DM Mono,monospace;font-size:0.65rem;'
+        '<div style="font-family:system-ui,sans-serif;font-size:0.65rem;'
         'color:#555;margin-bottom:1rem">Suggerimenti basati sulla disponibilità in tempo reale</div>'
         '<div style="display:flex;flex-direction:column;gap:10px">'
         + sugg_cards + "</div>"
@@ -1330,16 +1333,16 @@ if live_disponibile:
                 background:rgba(255,140,0,0.06);border:1px solid rgba(255,140,0,0.25);
                 border-radius:10px;padding:0.9rem 1.2rem;margin-bottom:1.2rem">
         <div style="font-size:0.85rem;color:#ccc;line-height:1.5;flex:1 1 260px">
-            <b style="color:#ff8c00">Trovato posto?</b> ParkPulse è gratuito, indipendente e senza pubblicità.
+            <b style="color:#ff9a1f">Trovato posto?</b> ParkPulse è gratuito, indipendente e senza pubblicità.
             Un caffè ci aiuta a pagare server e database.
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
             <a href="https://paypal.me/parkpulse/3EUR" target="_blank"
-               style="padding:8px 16px;background:#ff8c00;color:#0a0a0f;border-radius:6px;
-                      text-decoration:none;font-family:'DM Mono',monospace;font-size:0.75rem;font-weight:700">☕ Offri 3 €</a>
+               style="padding:8px 16px;background:#ff9a1f;color:#0d0d13;border-radius:6px;
+                      text-decoration:none;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:0.75rem;font-weight:700">☕ Offri 3 €</a>
             <a href="https://t.me/parkpulse_it_bot" target="_blank"
                style="padding:8px 14px;background:#229ED9;color:#fff;border-radius:6px;
-                      text-decoration:none;font-family:'DM Mono',monospace;font-size:0.75rem;font-weight:700">✈️ Telegram</a>
+                      text-decoration:none;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:0.75rem;font-weight:700">✈️ Telegram</a>
         </div>
     </div>
     """, unsafe_allow_html=True)
@@ -1413,7 +1416,7 @@ if live_disponibile:
                 'position:absolute','top:0','left:0','right:0','bottom:0',
                 'z-index:1000','background:rgba(0,0,0,0.5)',
                 'display:flex','align-items:center','justify-content:center',
-                'color:#ff8c00','font-family:monospace','font-size:13px',
+                'color:#ff9a1f','font-family:monospace','font-size:13px',
                 'letter-spacing:0.08em','cursor:pointer','border-radius:2px',
                 'backdrop-filter:blur(1px)',
             ].join(';');
@@ -1531,7 +1534,7 @@ if not df_storico.empty:
     if traces:
         if nota:
             st.markdown(
-                '<div style="font-family:DM Mono,monospace;font-size:0.62rem;'
+                '<div style="font-family:system-ui,sans-serif;font-size:0.62rem;'
                 'color:#444;margin-bottom:4px">' + nota + '</div>',
                 unsafe_allow_html=True
             )
@@ -1560,9 +1563,9 @@ if not df_storico.empty:
         st.info("Nessun dato storico per il parcheggio selezionato.")
 else:
     st.markdown(
-        '<div style="background:#111118;border:1px solid #1e1e2e;border-radius:2px;'
+        '<div style="background:#16161f;border:1px solid #2b2b3b;border-radius:2px;'
         'padding:2rem;text-align:center;'
-        'font-family:DM Mono,monospace;font-size:0.8rem;color:#444">'
+        'font-family:system-ui,sans-serif;font-size:0.8rem;color:#444">'
         '[ STORICO IN COSTRUZIONE — nessun dato per la data selezionata ]'
         '</div>',
         unsafe_allow_html=True
@@ -1727,11 +1730,11 @@ if "citta_sel" in st.session_state:
     _park_cards = ""
     for p in _seo["parcheggi"]:
         _park_cards += (
-            '<div style="background:#0a0a0f;border:1px solid #1a1a24;'
+            '<div style="background:#0d0d13;border:1px solid #1a1a24;'
             'border-radius:6px;padding:0.8rem 1rem">'
-            '<div style="font-family:DM Mono,monospace;font-size:0.68rem;color:#ff8c00;'
+            '<div style="font-family:system-ui,sans-serif;font-size:0.68rem;color:#ff9a1f;'
             'font-weight:600;margin-bottom:4px">🅿 ' + p[0] + '</div>'
-            '<div style="font-family:DM Sans,sans-serif;font-size:0.75rem;color:#444;'
+            '<div style="font-family:system-ui,sans-serif;font-size:0.75rem;color:#444;'
             'line-height:1.6">' + p[2] + '</div>'
             '</div>'
         )
@@ -1740,10 +1743,10 @@ if "citta_sel" in st.session_state:
     _faq_html = ""
     for q, a in _seo["faq"]:
         _faq_html += (
-            '<div style="border-bottom:1px solid #111118;padding:0.6rem 0">'
-            '<div style="font-family:DM Sans,sans-serif;font-size:0.78rem;'
+            '<div style="border-bottom:1px solid #16161f;padding:0.6rem 0">'
+            '<div style="font-family:system-ui,sans-serif;font-size:0.78rem;'
             'font-weight:600;color:#555;margin-bottom:2px">' + q + '</div>'
-            '<div style="font-family:DM Sans,sans-serif;font-size:0.75rem;'
+            '<div style="font-family:system-ui,sans-serif;font-size:0.75rem;'
             'color:#3a3a3a;line-height:1.6">' + a + '</div>'
             '</div>'
         )
@@ -1751,15 +1754,15 @@ if "citta_sel" in st.session_state:
     _seo_block = (
         _schema_html +
         '<div style="margin-top:2rem;padding:1.5rem 0;border-top:1px solid #1a1a24">'
-        '<div style="font-family:DM Mono,monospace;font-size:0.62rem;color:#333;'
+        '<div style="font-family:system-ui,sans-serif;font-size:0.62rem;color:#333;'
         'text-transform:uppercase;letter-spacing:0.12em;margin-bottom:0.8rem">'
         'ℹ Informazioni — Parcheggi ' + _city + '</div>'
-        '<p style="font-family:DM Sans,sans-serif;font-size:0.82rem;color:#444;'
+        '<p style="font-family:system-ui,sans-serif;font-size:0.82rem;color:#444;'
         'line-height:1.7;margin-bottom:1rem">' + _seo["intro"] + '</p>'
         '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));'
         'gap:0.8rem;margin-bottom:1.2rem">' + _park_cards + '</div>'
         '<div style="margin-top:1rem">' + _faq_html + '</div>'
-        '<div style="margin-top:1rem;font-family:DM Mono,monospace;font-size:0.58rem;color:#222">'
+        '<div style="margin-top:1rem;font-family:system-ui,sans-serif;font-size:0.58rem;color:#222">'
         + _seo["keywords"] + '</div>'
         '</div>'
     )
@@ -1770,7 +1773,7 @@ if "citta_sel" in st.session_state:
 # ─────────────────────────────────────────────
 st.markdown("<hr>", unsafe_allow_html=True)
 st.markdown("""
-<div style="font-family:'DM Mono',monospace;font-size:0.65rem;color:#333;padding-bottom:1rem">
+<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:0.65rem;color:#333;padding-bottom:1rem">
     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;
                 align-items:center;gap:8px;margin-bottom:8px">
         <span>© ParkPulse</span>
@@ -1784,7 +1787,7 @@ st.markdown("""
     </div>
     <div style="text-align:center;margin-top:4px">
         <a href="https://paypal.me/parkpulse/3EUR" target="_blank"
-           style="display:inline-block;color:#ff8c00;text-decoration:none;font-weight:600;
+           style="display:inline-block;color:#ff9a1f;text-decoration:none;font-weight:600;
                   background:rgba(255,140,0,0.08);border:1px solid rgba(255,140,0,0.3);
                   padding:6px 20px;border-radius:3px;letter-spacing:0.06em;font-size:0.72rem;">
             ☕ Offrimi un caffè
