@@ -1,9 +1,9 @@
 {
  "fonte": "Osservatorio ParkPulse — https://parkpulse.it/osservatorio/",
  "licenza": "CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/",
- "aggiornato": "2026-12-03",
+ "aggiornato": "2026-12-04",
  "finestra_giorni": 120,
- "rilevazioni_totali": 16153,
+ "rilevazioni_totali": 16193,
  "citta": {
   "Bologna": {
    "parcheggi": 3,
@@ -29,7 +29,7 @@
    "posti": 625,
    "lat": 44.500297,
    "lon": 11.345368,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 65.8,
    "ora_punta_feriale": 14,
@@ -57,7 +57,7 @@
     64.1,
     62.5,
     67.4,
-    60.2,
+    58.9,
     38.9
    ],
    "occupazione_media_per_ora_weekend": [
@@ -94,7 +94,7 @@
    "posti": 470,
    "lat": 44.501153,
    "lon": 11.336062,
-   "rilevazioni": 402,
+   "rilevazioni": 403,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 42.7,
    "ora_punta_feriale": 12,
@@ -122,7 +122,7 @@
     47.9,
     38.8,
     46.0,
-    45.5,
+    50.1,
     30.5
    ],
    "occupazione_media_per_ora_weekend": [
@@ -159,7 +159,7 @@
    "posti": 257,
    "lat": 44.504422,
    "lon": 11.346514,
-   "rilevazioni": 399,
+   "rilevazioni": 400,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 41.3,
    "ora_punta_feriale": 14,
@@ -187,7 +187,7 @@
     38.1,
     33.4,
     35.9,
-    32.5,
+    32.9,
     28.1
    ],
    "occupazione_media_per_ora_weekend": [
@@ -224,11 +224,11 @@
    "posti": 242,
    "lat": 45.06293,
    "lon": 7.67776,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 90.3,
    "ora_punta_feriale": 13,
-   "percentuale_rilevazioni_pieno": 20.3,
+   "percentuale_rilevazioni_pieno": 20.2,
    "occupazione_media_per_ora_feriali": [
     70.0,
     67.3,
@@ -252,7 +252,7 @@
     83.0,
     84.5,
     81.3,
-    74.3,
+    76.2,
     73.3
    ],
    "occupazione_media_per_ora_weekend": [
@@ -289,7 +289,7 @@
    "posti": 589,
    "lat": 45.120578,
    "lon": 7.711557,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 87.7,
    "ora_punta_feriale": 11,
@@ -317,7 +317,7 @@
     81.6,
     80.7,
     80.7,
-    79.7,
+    79.9,
     80.5
    ],
    "occupazione_media_per_ora_weekend": [
@@ -354,7 +354,7 @@
    "posti": 123,
    "lat": 45.07301,
    "lon": 7.66718,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 85.0,
    "ora_punta_feriale": 13,
@@ -382,7 +382,7 @@
     72.1,
     62.9,
     56.4,
-    49.3,
+    49.6,
     47.2
    ],
    "occupazione_media_per_ora_weekend": [
@@ -419,7 +419,7 @@
    "posti": 344,
    "lat": 45.073845,
    "lon": 7.68372,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 80.8,
    "ora_punta_feriale": 13,
@@ -447,7 +447,7 @@
     67.2,
     65.4,
     72.2,
-    64.8,
+    64.0,
     57.1
    ],
    "occupazione_media_per_ora_weekend": [
@@ -484,11 +484,11 @@
    "posti": 125,
    "lat": 45.067,
    "lon": 7.67583,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 76.2,
    "ora_punta_feriale": 10,
-   "percentuale_rilevazioni_pieno": 24.5,
+   "percentuale_rilevazioni_pieno": 24.4,
    "occupazione_media_per_ora_feriali": [
     17.5,
     8.5,
@@ -512,7 +512,7 @@
     46.2,
     39.5,
     60.0,
-    31.6,
+    30.6,
     25.0
    ],
    "occupazione_media_per_ora_weekend": [
@@ -549,11 +549,11 @@
    "posti": 223,
    "lat": 45.042894,
    "lon": 7.677542,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 73.4,
    "ora_punta_feriale": 10,
-   "percentuale_rilevazioni_pieno": 9.2,
+   "percentuale_rilevazioni_pieno": 9.1,
    "occupazione_media_per_ora_feriali": [
     40.8,
     33.8,
@@ -577,7 +577,7 @@
     39.1,
     38.4,
     36.2,
-    33.2,
+    33.4,
     38.1
    ],
    "occupazione_media_per_ora_weekend": [
@@ -614,7 +614,7 @@
    "posti": 113,
    "lat": 45.07339,
    "lon": 7.67184,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 70.8,
    "ora_punta_feriale": 11,
@@ -642,7 +642,7 @@
     51.9,
     49.3,
     51.2,
-    51.7,
+    52.1,
     49.9
    ],
    "occupazione_media_per_ora_weekend": [
@@ -679,7 +679,7 @@
    "posti": 457,
    "lat": 45.065041,
    "lon": 7.687613,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 68.5,
    "ora_punta_feriale": 12,
@@ -707,7 +707,7 @@
     54.8,
     66.0,
     74.2,
-    65.6,
+    65.1,
     52.5
    ],
    "occupazione_media_per_ora_weekend": [
@@ -744,11 +744,11 @@
    "posti": 786,
    "lat": 45.063992,
    "lon": 7.680366,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 68.0,
    "ora_punta_feriale": 15,
-   "percentuale_rilevazioni_pieno": 16.6,
+   "percentuale_rilevazioni_pieno": 16.5,
    "occupazione_media_per_ora_feriali": [
     35.4,
     25.9,
@@ -772,7 +772,7 @@
     51.4,
     52.7,
     53.4,
-    38.9,
+    40.1,
     33.2
    ],
    "occupazione_media_per_ora_weekend": [
@@ -809,7 +809,7 @@
    "posti": 276,
    "lat": 45.067451,
    "lon": 7.672192,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 66.7,
    "ora_punta_feriale": 12,
@@ -837,7 +837,7 @@
     35.6,
     27.8,
     25.0,
-    24.3,
+    23.7,
     23.9
    ],
    "occupazione_media_per_ora_weekend": [
@@ -874,7 +874,7 @@
    "posti": 858,
    "lat": 45.072478,
    "lon": 7.667162,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 65.6,
    "ora_punta_feriale": 12,
@@ -902,7 +902,7 @@
     58.8,
     57.5,
     50.7,
-    42.3,
+    43.1,
     49.9
    ],
    "occupazione_media_per_ora_weekend": [
@@ -939,11 +939,11 @@
    "posti": 303,
    "lat": 45.033647,
    "lon": 7.672969,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 65.5,
    "ora_punta_feriale": 10,
-   "percentuale_rilevazioni_pieno": 12.9,
+   "percentuale_rilevazioni_pieno": 12.8,
    "occupazione_media_per_ora_feriali": [
     17.3,
     6.9,
@@ -967,7 +967,7 @@
     30.4,
     21.7,
     17.4,
-    7.8,
+    7.6,
     15.1
    ],
    "occupazione_media_per_ora_weekend": [
@@ -1004,11 +1004,11 @@
    "posti": 323,
    "lat": 45.061756,
    "lon": 7.642471,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 63.8,
    "ora_punta_feriale": 20,
-   "percentuale_rilevazioni_pieno": 4.5,
+   "percentuale_rilevazioni_pieno": 4.4,
    "occupazione_media_per_ora_feriali": [
     73.4,
     73.7,
@@ -1032,7 +1032,7 @@
     67.8,
     76.5,
     72.0,
-    67.6,
+    67.0,
     63.8
    ],
    "occupazione_media_per_ora_weekend": [
@@ -1069,7 +1069,7 @@
    "posti": 358,
    "lat": 45.070346,
    "lon": 7.70501,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 59.4,
    "ora_punta_feriale": 11,
@@ -1097,7 +1097,7 @@
     39.6,
     37.7,
     35.2,
-    33.0,
+    33.5,
     37.2
    ],
    "occupazione_media_per_ora_weekend": [
@@ -1134,7 +1134,7 @@
    "posti": 476,
    "lat": 45.064784,
    "lon": 7.695425,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 58.8,
    "ora_punta_feriale": 20,
@@ -1162,7 +1162,7 @@
     59.2,
     73.2,
     78.9,
-    68.6,
+    70.3,
     49.2
    ],
    "occupazione_media_per_ora_weekend": [
@@ -1199,11 +1199,11 @@
    "posti": 153,
    "lat": 45.04709,
    "lon": 7.68091,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 58.7,
    "ora_punta_feriale": 13,
-   "percentuale_rilevazioni_pieno": 8.2,
+   "percentuale_rilevazioni_pieno": 8.1,
    "occupazione_media_per_ora_feriali": [
     29.7,
     12.1,
@@ -1227,7 +1227,7 @@
     19.0,
     35.7,
     18.4,
-    13.6,
+    13.5,
     17.2
    ],
    "occupazione_media_per_ora_weekend": [
@@ -1264,7 +1264,7 @@
    "posti": 481,
    "lat": 45.038575,
    "lon": 7.675885,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 56.9,
    "ora_punta_feriale": 10,
@@ -1329,7 +1329,7 @@
    "posti": 326,
    "lat": 45.036604,
    "lon": 7.672489,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 55.9,
    "ora_punta_feriale": 10,
@@ -1357,7 +1357,7 @@
     14.1,
     12.5,
     9.9,
-    5.6,
+    5.8,
     13.1
    ],
    "occupazione_media_per_ora_weekend": [
@@ -1394,7 +1394,7 @@
    "posti": 148,
    "lat": 45.07961,
    "lon": 7.69175,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 55.6,
    "ora_punta_feriale": 13,
@@ -1422,7 +1422,7 @@
     23.0,
     26.2,
     18.7,
-    18.9,
+    18.4,
     15.9
    ],
    "occupazione_media_per_ora_weekend": [
@@ -1459,7 +1459,7 @@
    "posti": 500,
    "lat": 45.064056,
    "lon": 7.667003,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 55.2,
    "ora_punta_feriale": 13,
@@ -1487,7 +1487,7 @@
     32.5,
     31.8,
     29.9,
-    26.7,
+    27.6,
     29.3
    ],
    "occupazione_media_per_ora_weekend": [
@@ -1524,7 +1524,7 @@
    "posti": 460,
    "lat": 45.063553,
    "lon": 7.683574,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 53.9,
    "ora_punta_feriale": 12,
@@ -1552,7 +1552,7 @@
     47.2,
     45.9,
     55.3,
-    46.2,
+    45.8,
     27.0
    ],
    "occupazione_media_per_ora_weekend": [
@@ -1589,7 +1589,7 @@
    "posti": 110,
    "lat": 45.076661393,
    "lon": 7.68030909027,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 52.7,
    "ora_punta_feriale": 20,
@@ -1617,7 +1617,7 @@
     58.3,
     73.2,
     84.8,
-    71.6,
+    72.0,
     51.0
    ],
    "occupazione_media_per_ora_weekend": [
@@ -1654,7 +1654,7 @@
    "posti": 94,
    "lat": 45.06936,
    "lon": 7.67348,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 52.4,
    "ora_punta_feriale": 12,
@@ -1682,7 +1682,7 @@
     24.6,
     22.6,
     31.4,
-    20.1,
+    19.4,
     13.3
    ],
    "occupazione_media_per_ora_weekend": [
@@ -1719,7 +1719,7 @@
    "posti": 115,
    "lat": 45.08301,
    "lon": 7.65785,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 52.0,
    "ora_punta_feriale": 13,
@@ -1747,7 +1747,7 @@
     45.4,
     42.8,
     41.3,
-    38.0,
+    37.4,
     43.7
    ],
    "occupazione_media_per_ora_weekend": [
@@ -1784,7 +1784,7 @@
    "posti": 437,
    "lat": 45.074104,
    "lon": 7.615765,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 51.0,
    "ora_punta_feriale": 9,
@@ -1812,7 +1812,7 @@
     47.2,
     48.7,
     48.3,
-    49.1,
+    48.7,
     50.3
    ],
    "occupazione_media_per_ora_weekend": [
@@ -1849,7 +1849,7 @@
    "posti": 161,
    "lat": 45.033603,
    "lon": 7.67349,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 50.1,
    "ora_punta_feriale": 10,
@@ -1877,7 +1877,7 @@
     21.1,
     13.0,
     12.8,
-    8.1,
+    8.5,
     11.8
    ],
    "occupazione_media_per_ora_weekend": [
@@ -1914,7 +1914,7 @@
    "posti": 255,
    "lat": 45.06879,
    "lon": 7.65565,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 48.0,
    "ora_punta_feriale": 12,
@@ -1942,7 +1942,7 @@
     32.9,
     41.4,
     31.6,
-    37.3,
+    37.1,
     36.4
    ],
    "occupazione_media_per_ora_weekend": [
@@ -1979,7 +1979,7 @@
    "posti": 259,
    "lat": 45.058585,
    "lon": 7.683419,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 45.4,
    "ora_punta_feriale": 11,
@@ -2007,7 +2007,7 @@
     42.2,
     51.0,
     67.2,
-    58.1,
+    59.2,
     38.6
    ],
    "occupazione_media_per_ora_weekend": [
@@ -2044,7 +2044,7 @@
    "posti": 371,
    "lat": 45.040852,
    "lon": 7.668902,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 41.7,
    "ora_punta_feriale": 11,
@@ -2072,7 +2072,7 @@
     20.9,
     17.6,
     16.3,
-    13.3,
+    13.5,
     17.5
    ],
    "occupazione_media_per_ora_weekend": [
@@ -2109,7 +2109,7 @@
    "posti": 616,
    "lat": 45.069353,
    "lon": 7.661091,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 34.6,
    "ora_punta_feriale": 10,
@@ -2137,7 +2137,7 @@
     12.4,
     12.8,
     13.5,
-    12.5,
+    12.3,
     14.2
    ],
    "occupazione_media_per_ora_weekend": [
@@ -2174,7 +2174,7 @@
    "posti": 272,
    "lat": 45.095568,
    "lon": 7.716923,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 34.3,
    "ora_punta_feriale": 20,
@@ -2202,7 +2202,7 @@
     40.1,
     44.3,
     46.2,
-    48.3,
+    48.2,
     47.8
    ],
    "occupazione_media_per_ora_weekend": [
@@ -2239,7 +2239,7 @@
    "posti": 653,
    "lat": 45.07646,
    "lon": 7.686467,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 34.3,
    "ora_punta_feriale": 11,
@@ -2267,7 +2267,7 @@
     22.9,
     18.3,
     22.0,
-    18.3,
+    17.4,
     19.0
    ],
    "occupazione_media_per_ora_weekend": [
@@ -2304,7 +2304,7 @@
    "posti": 110,
    "lat": 45.07768,
    "lon": 7.68379,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 31.1,
    "ora_punta_feriale": 12,
@@ -2332,7 +2332,7 @@
     19.5,
     19.6,
     21.8,
-    14.9,
+    16.3,
     15.7
    ],
    "occupazione_media_per_ora_weekend": [
@@ -2369,7 +2369,7 @@
    "posti": 57,
    "lat": 45.02803,
    "lon": 7.63973,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 22.7,
    "ora_punta_feriale": 8,
@@ -2397,7 +2397,7 @@
     26.3,
     24.8,
     23.8,
-    24.4,
+    23.3,
     27.1
    ],
    "occupazione_media_per_ora_weekend": [
@@ -2434,7 +2434,7 @@
    "posti": 190,
    "lat": 45.039829,
    "lon": 7.6503,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 13.1,
    "ora_punta_feriale": 13,
@@ -2462,7 +2462,7 @@
     21.7,
     5.3,
     9.8,
-    7.5,
+    7.2,
     6.2
    ],
    "occupazione_media_per_ora_weekend": [
@@ -2499,7 +2499,7 @@
    "posti": 3100,
    "lat": 45.031625,
    "lon": 7.662682,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 8.1,
    "ora_punta_feriale": 12,
@@ -2527,7 +2527,7 @@
     7.6,
     6.8,
     7.3,
-    5.9,
+    6.4,
     5.7
    ],
    "occupazione_media_per_ora_weekend": [
@@ -2564,7 +2564,7 @@
    "posti": 418,
    "lat": 45.028627,
    "lon": 7.640286,
-   "rilevazioni": 404,
+   "rilevazioni": 405,
    "giorni": 84,
    "occupazione_media_feriale_8_21": 3.3,
    "ora_punta_feriale": 13,
