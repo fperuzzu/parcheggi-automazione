@@ -1,9 +1,10 @@
 citta,parcheggio,giorno,ora,occupazione_media_pct,rilevazioni
-Bologna,VIII Agosto,Lunedì,0,25.5,3
+Bologna,VIII Agosto,Lunedì,0,30.0,4
 Bologna,VIII Agosto,Lunedì,1,22.3,6
 Bologna,VIII Agosto,Lunedì,2,22.5,3
 Bologna,VIII Agosto,Lunedì,3,22.6,6
 Bologna,VIII Agosto,Lunedì,4,19.1,2
+Bologna,VIII Agosto,Lunedì,5,40.2,1
 Bologna,VIII Agosto,Lunedì,7,25.4,2
 Bologna,VIII Agosto,Lunedì,8,33.6,2
 Bologna,VIII Agosto,Lunedì,9,42.0,3
@@ -141,17 +142,18 @@ Bologna,VIII Agosto,Domenica,14,99.7,1
 Bologna,VIII Agosto,Domenica,15,89.9,4
 Bologna,VIII Agosto,Domenica,16,86.5,4
 Bologna,VIII Agosto,Domenica,17,86.9,3
-Bologna,VIII Agosto,Domenica,18,80.6,2
+Bologna,VIII Agosto,Domenica,18,86.9,3
 Bologna,VIII Agosto,Domenica,19,65.9,3
 Bologna,VIII Agosto,Domenica,20,50.5,3
 Bologna,VIII Agosto,Domenica,21,54.6,6
 Bologna,VIII Agosto,Domenica,22,38.6,3
 Bologna,VIII Agosto,Domenica,23,26.2,5
-Bologna,Riva Reno,Lunedì,0,28.8,3
+Bologna,Riva Reno,Lunedì,0,29.8,4
 Bologna,Riva Reno,Lunedì,1,25.7,6
 Bologna,Riva Reno,Lunedì,2,25.7,3
 Bologna,Riva Reno,Lunedì,3,26.8,6
 Bologna,Riva Reno,Lunedì,4,26.1,2
+Bologna,Riva Reno,Lunedì,5,32.1,1
 Bologna,Riva Reno,Lunedì,7,26.9,2
 Bologna,Riva Reno,Lunedì,8,26.1,2
 Bologna,Riva Reno,Lunedì,9,35.1,3
@@ -289,17 +291,18 @@ Bologna,Riva Reno,Domenica,14,60.0,1
 Bologna,Riva Reno,Domenica,15,51.8,4
 Bologna,Riva Reno,Domenica,16,58.8,4
 Bologna,Riva Reno,Domenica,17,73.2,3
-Bologna,Riva Reno,Domenica,18,86.8,2
+Bologna,Riva Reno,Domenica,18,88.9,3
 Bologna,Riva Reno,Domenica,19,40.9,3
 Bologna,Riva Reno,Domenica,20,42.3,3
 Bologna,Riva Reno,Domenica,21,42.9,6
 Bologna,Riva Reno,Domenica,22,31.7,3
 Bologna,Riva Reno,Domenica,23,27.1,5
-Bologna,Autostazione,Lunedì,0,24.3,3
+Bologna,Autostazione,Lunedì,0,26.3,4
 Bologna,Autostazione,Lunedì,1,25.4,6
 Bologna,Autostazione,Lunedì,2,23.9,3
 Bologna,Autostazione,Lunedì,3,23.9,6
 Bologna,Autostazione,Lunedì,4,27.0,2
+Bologna,Autostazione,Lunedì,5,31.5,1
 Bologna,Autostazione,Lunedì,7,23.9,2
 Bologna,Autostazione,Lunedì,8,31.7,2
 Bologna,Autostazione,Lunedì,9,30.4,3
@@ -436,17 +439,18 @@ Bologna,Autostazione,Domenica,14,73.2,1
 Bologna,Autostazione,Domenica,15,61.2,4
 Bologna,Autostazione,Domenica,16,58.9,4
 Bologna,Autostazione,Domenica,17,60.3,3
-Bologna,Autostazione,Domenica,18,55.3,2
+Bologna,Autostazione,Domenica,18,61.9,3
 Bologna,Autostazione,Domenica,19,43.5,3
 Bologna,Autostazione,Domenica,20,38.5,3
 Bologna,Autostazione,Domenica,21,36.4,6
 Bologna,Autostazione,Domenica,22,25.2,3
 Bologna,Autostazione,Domenica,23,28.6,5
-Torino,PORTA NUOVA FS,Lunedì,0,67.1,3
+Torino,PORTA NUOVA FS,Lunedì,0,73.6,4
 Torino,PORTA NUOVA FS,Lunedì,1,70.0,6
 Torino,PORTA NUOVA FS,Lunedì,2,67.4,3
 Torino,PORTA NUOVA FS,Lunedì,3,70.1,6
 Torino,PORTA NUOVA FS,Lunedì,4,67.8,2
+Torino,PORTA NUOVA FS,Lunedì,5,93.0,1
 Torino,PORTA NUOVA FS,Lunedì,7,86.8,2
 Torino,PORTA NUOVA FS,Lunedì,8,88.4,2
 Torino,PORTA NUOVA FS,Lunedì,9,92.3,3
@@ -584,17 +588,18 @@ Torino,PORTA NUOVA FS,Domenica,14,84.7,1
 Torino,PORTA NUOVA FS,Domenica,15,94.5,4
 Torino,PORTA NUOVA FS,Domenica,16,96.8,4
 Torino,PORTA NUOVA FS,Domenica,17,94.5,3
-Torino,PORTA NUOVA FS,Domenica,18,87.6,2
+Torino,PORTA NUOVA FS,Domenica,18,89.4,3
 Torino,PORTA NUOVA FS,Domenica,19,88.0,3
 Torino,PORTA NUOVA FS,Domenica,20,74.0,3
 Torino,PORTA NUOVA FS,Domenica,21,75.6,6
 Torino,PORTA NUOVA FS,Domenica,22,73.4,3
 Torino,PORTA NUOVA FS,Domenica,23,69.4,5
-Torino,STURA,Lunedì,0,79.9,3
+Torino,STURA,Lunedì,0,80.0,4
 Torino,STURA,Lunedì,1,79.1,6
 Torino,STURA,Lunedì,2,79.6,3
 Torino,STURA,Lunedì,3,79.3,6
 Torino,STURA,Lunedì,4,79.3,2
+Torino,STURA,Lunedì,5,80.3,1
 Torino,STURA,Lunedì,7,86.0,2
 Torino,STURA,Lunedì,8,83.0,2
 Torino,STURA,Lunedì,9,91.0,3
@@ -732,17 +737,18 @@ Torino,STURA,Domenica,14,80.1,1
 Torino,STURA,Domenica,15,79.4,4
 Torino,STURA,Domenica,16,79.7,4
 Torino,STURA,Domenica,17,79.9,3
-Torino,STURA,Domenica,18,79.5,2
+Torino,STURA,Domenica,18,80.1,3
 Torino,STURA,Domenica,19,79.1,3
 Torino,STURA,Domenica,20,80.0,3
 Torino,STURA,Domenica,21,79.3,6
 Torino,STURA,Domenica,22,79.5,3
 Torino,STURA,Domenica,23,79.4,5
-Torino,PORTA SUSA FS,Lunedì,0,36.0,3
+Torino,PORTA SUSA FS,Lunedì,0,43.9,4
 Torino,PORTA SUSA FS,Lunedì,1,28.6,6
 Torino,PORTA SUSA FS,Lunedì,2,30.1,3
 Torino,PORTA SUSA FS,Lunedì,3,30.9,6
 Torino,PORTA SUSA FS,Lunedì,4,36.2,2
+Torino,PORTA SUSA FS,Lunedì,5,67.5,1
 Torino,PORTA SUSA FS,Lunedì,7,70.7,2
 Torino,PORTA SUSA FS,Lunedì,8,74.0,2
 Torino,PORTA SUSA FS,Lunedì,9,83.2,3
@@ -880,17 +886,18 @@ Torino,PORTA SUSA FS,Domenica,14,49.6,1
 Torino,PORTA SUSA FS,Domenica,15,53.5,4
 Torino,PORTA SUSA FS,Domenica,16,66.9,4
 Torino,PORTA SUSA FS,Domenica,17,62.9,3
-Torino,PORTA SUSA FS,Domenica,18,47.2,2
+Torino,PORTA SUSA FS,Domenica,18,64.8,3
 Torino,PORTA SUSA FS,Domenica,19,46.1,3
 Torino,PORTA SUSA FS,Domenica,20,47.2,3
 Torino,PORTA SUSA FS,Domenica,21,37.9,6
 Torino,PORTA SUSA FS,Domenica,22,39.3,3
 Torino,PORTA SUSA FS,Domenica,23,29.4,5
-Torino,SANTO STEFANO,Lunedì,0,52.0,3
+Torino,SANTO STEFANO,Lunedì,0,49.9,4
 Torino,SANTO STEFANO,Lunedì,1,50.3,6
 Torino,SANTO STEFANO,Lunedì,2,48.1,3
 Torino,SANTO STEFANO,Lunedì,3,50.3,6
 Torino,SANTO STEFANO,Lunedì,4,51.0,2
+Torino,SANTO STEFANO,Lunedì,5,44.2,1
 Torino,SANTO STEFANO,Lunedì,7,56.2,2
 Torino,SANTO STEFANO,Lunedì,8,54.1,2
 Torino,SANTO STEFANO,Lunedì,9,78.4,3
@@ -1028,17 +1035,18 @@ Torino,SANTO STEFANO,Domenica,14,76.2,1
 Torino,SANTO STEFANO,Domenica,15,75.4,4
 Torino,SANTO STEFANO,Domenica,16,82.1,4
 Torino,SANTO STEFANO,Domenica,17,80.9,3
-Torino,SANTO STEFANO,Domenica,18,57.0,2
+Torino,SANTO STEFANO,Domenica,18,69.5,3
 Torino,SANTO STEFANO,Domenica,19,70.0,3
 Torino,SANTO STEFANO,Domenica,20,54.3,3
 Torino,SANTO STEFANO,Domenica,21,59.9,6
 Torino,SANTO STEFANO,Domenica,22,51.8,3
 Torino,SANTO STEFANO,Domenica,23,48.9,5
-Torino,RE UMBERTO,Lunedì,0,9.3,3
+Torino,RE UMBERTO,Lunedì,0,9.4,4
 Torino,RE UMBERTO,Lunedì,1,7.5,6
 Torino,RE UMBERTO,Lunedì,2,7.7,3
 Torino,RE UMBERTO,Lunedì,3,6.4,6
 Torino,RE UMBERTO,Lunedì,4,8.4,2
+Torino,RE UMBERTO,Lunedì,5,8.8,1
 Torino,RE UMBERTO,Lunedì,7,26.0,2
 Torino,RE UMBERTO,Lunedì,8,28.0,2
 Torino,RE UMBERTO,Lunedì,9,87.2,3
@@ -1176,17 +1184,18 @@ Torino,RE UMBERTO,Domenica,14,86.4,1
 Torino,RE UMBERTO,Domenica,15,72.0,4
 Torino,RE UMBERTO,Domenica,16,89.4,4
 Torino,RE UMBERTO,Domenica,17,97.9,3
-Torino,RE UMBERTO,Domenica,18,46.0,2
+Torino,RE UMBERTO,Domenica,18,63.7,3
 Torino,RE UMBERTO,Domenica,19,65.6,3
 Torino,RE UMBERTO,Domenica,20,25.3,3
 Torino,RE UMBERTO,Domenica,21,42.9,6
 Torino,RE UMBERTO,Domenica,22,20.5,3
 Torino,RE UMBERTO,Domenica,23,8.2,5
-Torino,D'AZEGLIO GALILEI,Lunedì,0,30.8,3
+Torino,D'AZEGLIO GALILEI,Lunedì,0,30.6,4
 Torino,D'AZEGLIO GALILEI,Lunedì,1,32.4,6
 Torino,D'AZEGLIO GALILEI,Lunedì,2,33.2,3
 Torino,D'AZEGLIO GALILEI,Lunedì,3,31.7,6
 Torino,D'AZEGLIO GALILEI,Lunedì,4,33.2,2
+Torino,D'AZEGLIO GALILEI,Lunedì,5,30.0,1
 Torino,D'AZEGLIO GALILEI,Lunedì,7,63.7,2
 Torino,D'AZEGLIO GALILEI,Lunedì,8,52.0,2
 Torino,D'AZEGLIO GALILEI,Lunedì,9,93.6,3
@@ -1324,17 +1333,18 @@ Torino,D'AZEGLIO GALILEI,Domenica,14,22.9,1
 Torino,D'AZEGLIO GALILEI,Domenica,15,25.6,4
 Torino,D'AZEGLIO GALILEI,Domenica,16,26.2,4
 Torino,D'AZEGLIO GALILEI,Domenica,17,24.1,3
-Torino,D'AZEGLIO GALILEI,Domenica,18,27.4,2
+Torino,D'AZEGLIO GALILEI,Domenica,18,26.9,3
 Torino,D'AZEGLIO GALILEI,Domenica,19,25.6,3
 Torino,D'AZEGLIO GALILEI,Domenica,20,30.5,3
 Torino,D'AZEGLIO GALILEI,Domenica,21,30.2,6
 Torino,D'AZEGLIO GALILEI,Domenica,22,30.8,3
 Torino,D'AZEGLIO GALILEI,Domenica,23,32.6,5
-Torino,PALESTRO,Lunedì,0,48.7,3
+Torino,PALESTRO,Lunedì,0,49.6,4
 Torino,PALESTRO,Lunedì,1,48.2,6
 Torino,PALESTRO,Lunedì,2,43.4,3
 Torino,PALESTRO,Lunedì,3,47.9,6
 Torino,PALESTRO,Lunedì,4,50.9,2
+Torino,PALESTRO,Lunedì,5,52.2,1
 Torino,PALESTRO,Lunedì,7,50.0,2
 Torino,PALESTRO,Lunedì,8,67.3,2
 Torino,PALESTRO,Lunedì,9,74.9,3
@@ -1472,17 +1482,18 @@ Torino,PALESTRO,Domenica,14,43.4,1
 Torino,PALESTRO,Domenica,15,41.6,4
 Torino,PALESTRO,Domenica,16,47.3,4
 Torino,PALESTRO,Domenica,17,51.3,3
-Torino,PALESTRO,Domenica,18,46.9,2
+Torino,PALESTRO,Domenica,18,60.2,3
 Torino,PALESTRO,Domenica,19,45.4,3
 Torino,PALESTRO,Domenica,20,45.1,3
 Torino,PALESTRO,Domenica,21,47.6,6
 Torino,PALESTRO,Domenica,22,44.5,3
 Torino,PALESTRO,Domenica,23,47.4,5
-Torino,VALDO FUSI,Lunedì,0,34.4,3
+Torino,VALDO FUSI,Lunedì,0,34.5,4
 Torino,VALDO FUSI,Lunedì,1,37.5,6
 Torino,VALDO FUSI,Lunedì,2,33.5,3
 Torino,VALDO FUSI,Lunedì,3,37.0,6
 Torino,VALDO FUSI,Lunedì,4,32.3,2
+Torino,VALDO FUSI,Lunedì,5,30.6,1
 Torino,VALDO FUSI,Lunedì,7,37.0,2
 Torino,VALDO FUSI,Lunedì,8,51.5,2
 Torino,VALDO FUSI,Lunedì,9,55.1,3
@@ -1620,17 +1631,18 @@ Torino,VALDO FUSI,Domenica,14,73.1,1
 Torino,VALDO FUSI,Domenica,15,73.0,4
 Torino,VALDO FUSI,Domenica,16,88.3,4
 Torino,VALDO FUSI,Domenica,17,91.4,3
-Torino,VALDO FUSI,Domenica,18,53.1,2
+Torino,VALDO FUSI,Domenica,18,68.2,3
 Torino,VALDO FUSI,Domenica,19,66.4,3
 Torino,VALDO FUSI,Domenica,20,49.2,3
 Torino,VALDO FUSI,Domenica,21,48.8,6
 Torino,VALDO FUSI,Domenica,22,45.4,3
 Torino,VALDO FUSI,Domenica,23,28.9,5
-Torino,ROMA S.CARLO CASTELLO,Lunedì,0,42.6,3
+Torino,ROMA S.CARLO CASTELLO,Lunedì,0,35.9,4
 Torino,ROMA S.CARLO CASTELLO,Lunedì,1,28.6,6
 Torino,ROMA S.CARLO CASTELLO,Lunedì,2,18.1,3
 Torino,ROMA S.CARLO CASTELLO,Lunedì,3,41.3,6
 Torino,ROMA S.CARLO CASTELLO,Lunedì,4,16.2,2
+Torino,ROMA S.CARLO CASTELLO,Lunedì,5,14.6,1
 Torino,ROMA S.CARLO CASTELLO,Lunedì,7,20.0,2
 Torino,ROMA S.CARLO CASTELLO,Lunedì,8,27.3,2
 Torino,ROMA S.CARLO CASTELLO,Lunedì,9,57.8,3
@@ -1768,17 +1780,18 @@ Torino,ROMA S.CARLO CASTELLO,Domenica,14,92.5,1
 Torino,ROMA S.CARLO CASTELLO,Domenica,15,56.9,4
 Torino,ROMA S.CARLO CASTELLO,Domenica,16,98.2,4
 Torino,ROMA S.CARLO CASTELLO,Domenica,17,99.7,3
-Torino,ROMA S.CARLO CASTELLO,Domenica,18,62.3,2
+Torino,ROMA S.CARLO CASTELLO,Domenica,18,74.6,3
 Torino,ROMA S.CARLO CASTELLO,Domenica,19,56.1,3
 Torino,ROMA S.CARLO CASTELLO,Domenica,20,37.5,3
 Torino,ROMA S.CARLO CASTELLO,Domenica,21,55.1,6
 Torino,ROMA S.CARLO CASTELLO,Domenica,22,18.4,3
 Torino,ROMA S.CARLO CASTELLO,Domenica,23,34.2,5
-Torino,GALILEO FERRARIS,Lunedì,0,24.5,3
+Torino,GALILEO FERRARIS,Lunedì,0,25.5,4
 Torino,GALILEO FERRARIS,Lunedì,1,24.0,6
 Torino,GALILEO FERRARIS,Lunedì,2,31.0,3
 Torino,GALILEO FERRARIS,Lunedì,3,21.7,6
 Torino,GALILEO FERRARIS,Lunedì,4,19.9,2
+Torino,GALILEO FERRARIS,Lunedì,5,28.6,1
 Torino,GALILEO FERRARIS,Lunedì,7,36.4,2
 Torino,GALILEO FERRARIS,Lunedì,8,48.0,2
 Torino,GALILEO FERRARIS,Lunedì,9,77.2,3
@@ -1916,17 +1929,18 @@ Torino,GALILEO FERRARIS,Domenica,14,26.1,1
 Torino,GALILEO FERRARIS,Domenica,15,34.3,4
 Torino,GALILEO FERRARIS,Domenica,16,29.4,4
 Torino,GALILEO FERRARIS,Domenica,17,46.5,3
-Torino,GALILEO FERRARIS,Domenica,18,33.7,2
+Torino,GALILEO FERRARIS,Domenica,18,50.2,3
 Torino,GALILEO FERRARIS,Domenica,19,34.1,3
 Torino,GALILEO FERRARIS,Domenica,20,23.7,3
 Torino,GALILEO FERRARIS,Domenica,21,24.8,6
 Torino,GALILEO FERRARIS,Domenica,22,33.1,3
 Torino,GALILEO FERRARIS,Domenica,23,21.8,5
-Torino,BOLZANO,Lunedì,0,51.6,3
+Torino,BOLZANO,Lunedì,0,54.3,4
 Torino,BOLZANO,Lunedì,1,43.7,6
 Torino,BOLZANO,Lunedì,2,55.4,3
 Torino,BOLZANO,Lunedì,3,48.7,6
 Torino,BOLZANO,Lunedì,4,29.1,2
+Torino,BOLZANO,Lunedì,5,62.9,1
 Torino,BOLZANO,Lunedì,7,63.3,2
 Torino,BOLZANO,Lunedì,8,61.8,2
 Torino,BOLZANO,Lunedì,9,53.6,3
@@ -2064,17 +2078,18 @@ Torino,BOLZANO,Domenica,14,53.6,1
 Torino,BOLZANO,Domenica,15,50.2,4
 Torino,BOLZANO,Domenica,16,52.9,4
 Torino,BOLZANO,Domenica,17,47.2,3
-Torino,BOLZANO,Domenica,18,50.8,2
+Torino,BOLZANO,Domenica,18,58.4,3
 Torino,BOLZANO,Domenica,19,53.6,3
 Torino,BOLZANO,Domenica,20,50.4,3
 Torino,BOLZANO,Domenica,21,46.0,6
 Torino,BOLZANO,Domenica,22,59.2,3
 Torino,BOLZANO,Domenica,23,46.1,5
-Torino,VENTIMIGLIA,Lunedì,0,7.0,3
+Torino,VENTIMIGLIA,Lunedì,0,6.2,4
 Torino,VENTIMIGLIA,Lunedì,1,6.0,6
 Torino,VENTIMIGLIA,Lunedì,2,5.1,3
 Torino,VENTIMIGLIA,Lunedì,3,5.7,6
 Torino,VENTIMIGLIA,Lunedì,4,5.3,2
+Torino,VENTIMIGLIA,Lunedì,5,3.6,1
 Torino,VENTIMIGLIA,Lunedì,7,61.7,2
 Torino,VENTIMIGLIA,Lunedì,8,41.4,2
 Torino,VENTIMIGLIA,Lunedì,9,99.6,3
@@ -2212,17 +2227,18 @@ Torino,VENTIMIGLIA,Domenica,14,21.5,1
 Torino,VENTIMIGLIA,Domenica,15,14.9,4
 Torino,VENTIMIGLIA,Domenica,16,19.5,4
 Torino,VENTIMIGLIA,Domenica,17,15.6,3
-Torino,VENTIMIGLIA,Domenica,18,12.9,2
+Torino,VENTIMIGLIA,Domenica,18,15.7,3
 Torino,VENTIMIGLIA,Domenica,19,18.0,3
 Torino,VENTIMIGLIA,Domenica,20,11.9,3
 Torino,VENTIMIGLIA,Domenica,21,9.8,6
 Torino,VENTIMIGLIA,Domenica,22,7.6,3
 Torino,VENTIMIGLIA,Domenica,23,5.8,5
-Torino,LANCIA,Lunedì,0,62.3,3
+Torino,LANCIA,Lunedì,0,62.1,4
 Torino,LANCIA,Lunedì,1,72.6,6
 Torino,LANCIA,Lunedì,2,82.5,3
 Torino,LANCIA,Lunedì,3,66.0,6
 Torino,LANCIA,Lunedì,4,76.6,2
+Torino,LANCIA,Lunedì,5,61.3,1
 Torino,LANCIA,Lunedì,7,67.5,2
 Torino,LANCIA,Lunedì,8,65.8,2
 Torino,LANCIA,Lunedì,9,57.6,3
@@ -2360,17 +2376,18 @@ Torino,LANCIA,Domenica,14,67.5,1
 Torino,LANCIA,Domenica,15,73.8,4
 Torino,LANCIA,Domenica,16,50.4,4
 Torino,LANCIA,Domenica,17,72.4,3
-Torino,LANCIA,Domenica,18,70.6,2
+Torino,LANCIA,Domenica,18,67.5,3
 Torino,LANCIA,Domenica,19,62.4,3
 Torino,LANCIA,Domenica,20,69.8,3
 Torino,LANCIA,Domenica,21,71.9,6
 Torino,LANCIA,Domenica,22,72.1,3
 Torino,LANCIA,Domenica,23,78.3,5
-Torino,FONTANESI,Lunedì,0,34.5,3
+Torino,FONTANESI,Lunedì,0,35.2,4
 Torino,FONTANESI,Lunedì,1,32.4,6
 Torino,FONTANESI,Lunedì,2,36.8,3
 Torino,FONTANESI,Lunedì,3,32.0,6
 Torino,FONTANESI,Lunedì,4,38.4,2
+Torino,FONTANESI,Lunedì,5,37.7,1
 Torino,FONTANESI,Lunedì,7,56.1,2
 Torino,FONTANESI,Lunedì,8,46.5,2
 Torino,FONTANESI,Lunedì,9,69.7,3
@@ -2508,17 +2525,18 @@ Torino,FONTANESI,Domenica,14,27.1,1
 Torino,FONTANESI,Domenica,15,26.5,4
 Torino,FONTANESI,Domenica,16,26.9,4
 Torino,FONTANESI,Domenica,17,29.7,3
-Torino,FONTANESI,Domenica,18,30.0,2
+Torino,FONTANESI,Domenica,18,32.5,3
 Torino,FONTANESI,Domenica,19,26.6,3
 Torino,FONTANESI,Domenica,20,33.4,3
 Torino,FONTANESI,Domenica,21,30.5,6
 Torino,FONTANESI,Domenica,22,34.5,3
 Torino,FONTANESI,Domenica,23,33.0,5
-Torino,VITTORIO,Lunedì,0,45.0,3
+Torino,VITTORIO,Lunedì,0,43.1,4
 Torino,VITTORIO,Lunedì,1,29.9,6
 Torino,VITTORIO,Lunedì,2,48.6,3
 Torino,VITTORIO,Lunedì,3,27.9,6
 Torino,VITTORIO,Lunedì,4,30.4,2
+Torino,VITTORIO,Lunedì,5,34.0,1
 Torino,VITTORIO,Lunedì,7,54.1,2
 Torino,VITTORIO,Lunedì,8,33.6,2
 Torino,VITTORIO,Lunedì,9,34.5,3
@@ -2656,17 +2674,18 @@ Torino,VITTORIO,Domenica,14,97.5,1
 Torino,VITTORIO,Domenica,15,94.5,4
 Torino,VITTORIO,Domenica,16,75.3,4
 Torino,VITTORIO,Domenica,17,90.9,3
-Torino,VITTORIO,Domenica,18,73.9,2
+Torino,VITTORIO,Domenica,18,81.9,3
 Torino,VITTORIO,Domenica,19,81.4,3
 Torino,VITTORIO,Domenica,20,59.7,3
 Torino,VITTORIO,Domenica,21,54.7,6
 Torino,VITTORIO,Domenica,22,41.0,3
 Torino,VITTORIO,Domenica,23,36.5,5
-Torino,MONTI,Lunedì,0,13.3,3
+Torino,MONTI,Lunedì,0,13.1,4
 Torino,MONTI,Lunedì,1,14.2,6
 Torino,MONTI,Lunedì,2,11.8,3
 Torino,MONTI,Lunedì,3,14.6,6
 Torino,MONTI,Lunedì,4,4.9,2
+Torino,MONTI,Lunedì,5,13.1,1
 Torino,MONTI,Lunedì,7,16.7,2
 Torino,MONTI,Lunedì,8,40.2,2
 Torino,MONTI,Lunedì,9,91.9,3
@@ -2804,17 +2823,18 @@ Torino,MONTI,Domenica,14,10.5,1
 Torino,MONTI,Domenica,15,17.3,4
 Torino,MONTI,Domenica,16,10.5,4
 Torino,MONTI,Domenica,17,9.6,3
-Torino,MONTI,Domenica,18,25.5,2
+Torino,MONTI,Domenica,18,21.1,3
 Torino,MONTI,Domenica,19,8.5,3
 Torino,MONTI,Domenica,20,13.7,3
 Torino,MONTI,Domenica,21,13.3,6
 Torino,MONTI,Domenica,22,13.3,3
 Torino,MONTI,Domenica,23,13.1,5
-Torino,MOLINETTE,Lunedì,0,0.6,3
+Torino,MOLINETTE,Lunedì,0,0.6,4
 Torino,MOLINETTE,Lunedì,1,2.1,6
 Torino,MOLINETTE,Lunedì,2,1.4,3
 Torino,MOLINETTE,Lunedì,3,1.4,6
 Torino,MOLINETTE,Lunedì,4,3.1,2
+Torino,MOLINETTE,Lunedì,5,0.8,1
 Torino,MOLINETTE,Lunedì,7,40.4,2
 Torino,MOLINETTE,Lunedì,8,28.7,2
 Torino,MOLINETTE,Lunedì,9,84.3,3
@@ -2952,17 +2972,18 @@ Torino,MOLINETTE,Domenica,14,5.4,1
 Torino,MOLINETTE,Domenica,15,3.2,4
 Torino,MOLINETTE,Domenica,16,3.7,4
 Torino,MOLINETTE,Domenica,17,5.3,3
-Torino,MOLINETTE,Domenica,18,3.0,2
+Torino,MOLINETTE,Domenica,18,3.7,3
 Torino,MOLINETTE,Domenica,19,4.6,3
 Torino,MOLINETTE,Domenica,20,2.0,3
 Torino,MOLINETTE,Domenica,21,1.9,6
 Torino,MOLINETTE,Domenica,22,1.7,3
 Torino,MOLINETTE,Domenica,23,2.0,5
-Torino,BACIGALUPO,Lunedì,0,4.3,3
+Torino,BACIGALUPO,Lunedì,0,3.6,4
 Torino,BACIGALUPO,Lunedì,1,2.4,6
 Torino,BACIGALUPO,Lunedì,2,2.2,3
 Torino,BACIGALUPO,Lunedì,3,2.5,6
 Torino,BACIGALUPO,Lunedì,4,2.8,2
+Torino,BACIGALUPO,Lunedì,5,1.8,1
 Torino,BACIGALUPO,Lunedì,7,59.4,2
 Torino,BACIGALUPO,Lunedì,8,38.3,2
 Torino,BACIGALUPO,Lunedì,9,99.8,3
@@ -3100,17 +3121,18 @@ Torino,BACIGALUPO,Domenica,14,3.4,1
 Torino,BACIGALUPO,Domenica,15,3.8,4
 Torino,BACIGALUPO,Domenica,16,6.6,4
 Torino,BACIGALUPO,Domenica,17,7.7,3
-Torino,BACIGALUPO,Domenica,18,2.9,2
+Torino,BACIGALUPO,Domenica,18,3.1,3
 Torino,BACIGALUPO,Domenica,19,4.2,3
 Torino,BACIGALUPO,Domenica,20,6.2,3
 Torino,BACIGALUPO,Domenica,21,2.9,6
 Torino,BACIGALUPO,Domenica,22,4.8,3
 Torino,BACIGALUPO,Domenica,23,3.0,5
-Torino,STATI UNITI,Lunedì,0,31.0,3
+Torino,STATI UNITI,Lunedì,0,32.1,4
 Torino,STATI UNITI,Lunedì,1,25.2,6
 Torino,STATI UNITI,Lunedì,2,30.5,3
 Torino,STATI UNITI,Lunedì,3,29.1,6
 Torino,STATI UNITI,Lunedì,4,22.3,2
+Torino,STATI UNITI,Lunedì,5,35.8,1
 Torino,STATI UNITI,Lunedì,7,35.1,2
 Torino,STATI UNITI,Lunedì,8,35.9,2
 Torino,STATI UNITI,Lunedì,9,65.5,3
@@ -3248,17 +3270,18 @@ Torino,STATI UNITI,Domenica,14,34.0,1
 Torino,STATI UNITI,Domenica,15,25.7,4
 Torino,STATI UNITI,Domenica,16,32.0,4
 Torino,STATI UNITI,Domenica,17,24.4,3
-Torino,STATI UNITI,Domenica,18,21.4,2
+Torino,STATI UNITI,Domenica,18,26.6,3
 Torino,STATI UNITI,Domenica,19,33.6,3
 Torino,STATI UNITI,Domenica,20,29.4,3
 Torino,STATI UNITI,Domenica,21,25.1,6
 Torino,STATI UNITI,Domenica,22,32.1,3
 Torino,STATI UNITI,Domenica,23,28.3,5
-Torino,ANCONA,Lunedì,0,9.5,3
+Torino,ANCONA,Lunedì,0,10.3,4
 Torino,ANCONA,Lunedì,1,14.0,6
 Torino,ANCONA,Lunedì,2,13.7,3
 Torino,ANCONA,Lunedì,3,14.5,6
 Torino,ANCONA,Lunedì,4,13.9,2
+Torino,ANCONA,Lunedì,5,12.2,1
 Torino,ANCONA,Lunedì,7,13.5,2
 Torino,ANCONA,Lunedì,8,26.7,2
 Torino,ANCONA,Lunedì,9,60.6,3
@@ -3396,17 +3419,18 @@ Torino,ANCONA,Domenica,14,11.5,1
 Torino,ANCONA,Domenica,15,13.9,4
 Torino,ANCONA,Domenica,16,15.0,4
 Torino,ANCONA,Domenica,17,13.7,3
-Torino,ANCONA,Domenica,18,12.5,2
+Torino,ANCONA,Domenica,18,24.1,3
 Torino,ANCONA,Domenica,19,8.3,3
 Torino,ANCONA,Domenica,20,9.9,3
 Torino,ANCONA,Domenica,21,10.5,6
 Torino,ANCONA,Domenica,22,7.4,3
 Torino,ANCONA,Domenica,23,16.6,5
-Torino,BODONI,Lunedì,0,18.7,3
+Torino,BODONI,Lunedì,0,18.0,4
 Torino,BODONI,Lunedì,1,19.3,6
 Torino,BODONI,Lunedì,2,18.3,3
 Torino,BODONI,Lunedì,3,19.5,6
 Torino,BODONI,Lunedì,4,17.3,2
+Torino,BODONI,Lunedì,5,14.8,1
 Torino,BODONI,Lunedì,7,19.7,2
 Torino,BODONI,Lunedì,8,26.5,2
 Torino,BODONI,Lunedì,9,34.3,3
@@ -3544,17 +3568,18 @@ Torino,BODONI,Domenica,14,61.3,1
 Torino,BODONI,Domenica,15,66.5,4
 Torino,BODONI,Domenica,16,80.4,4
 Torino,BODONI,Domenica,17,88.9,3
-Torino,BODONI,Domenica,18,55.5,2
+Torino,BODONI,Domenica,18,69.5,3
 Torino,BODONI,Domenica,19,56.0,3
 Torino,BODONI,Domenica,20,34.6,3
 Torino,BODONI,Domenica,21,35.4,6
 Torino,BODONI,Domenica,22,26.9,3
 Torino,BODONI,Domenica,23,20.0,5
-Torino,EMANUELE FILIBERTO,Lunedì,0,50.3,3
+Torino,EMANUELE FILIBERTO,Lunedì,0,49.1,4
 Torino,EMANUELE FILIBERTO,Lunedì,1,33.2,6
 Torino,EMANUELE FILIBERTO,Lunedì,2,32.7,3
 Torino,EMANUELE FILIBERTO,Lunedì,3,35.2,6
 Torino,EMANUELE FILIBERTO,Lunedì,4,30.5,2
+Torino,EMANUELE FILIBERTO,Lunedì,5,30.0,1
 Torino,EMANUELE FILIBERTO,Lunedì,7,34.1,2
 Torino,EMANUELE FILIBERTO,Lunedì,8,38.2,2
 Torino,EMANUELE FILIBERTO,Lunedì,9,36.7,3
@@ -3692,17 +3717,18 @@ Torino,EMANUELE FILIBERTO,Domenica,14,82.7,1
 Torino,EMANUELE FILIBERTO,Domenica,15,71.1,4
 Torino,EMANUELE FILIBERTO,Domenica,16,74.5,4
 Torino,EMANUELE FILIBERTO,Domenica,17,74.2,3
-Torino,EMANUELE FILIBERTO,Domenica,18,59.1,2
+Torino,EMANUELE FILIBERTO,Domenica,18,67.6,3
 Torino,EMANUELE FILIBERTO,Domenica,19,58.8,3
 Torino,EMANUELE FILIBERTO,Domenica,20,70.3,3
 Torino,EMANUELE FILIBERTO,Domenica,21,67.9,6
 Torino,EMANUELE FILIBERTO,Domenica,22,67.0,3
 Torino,EMANUELE FILIBERTO,Domenica,23,38.4,5
-Torino,CERNAIA,Lunedì,0,7.4,3
+Torino,CERNAIA,Lunedì,0,6.9,4
 Torino,CERNAIA,Lunedì,1,5.0,6
 Torino,CERNAIA,Lunedì,2,11.3,3
 Torino,CERNAIA,Lunedì,3,4.6,6
 Torino,CERNAIA,Lunedì,4,6.9,2
+Torino,CERNAIA,Lunedì,5,6.4,1
 Torino,CERNAIA,Lunedì,7,11.7,2
 Torino,CERNAIA,Lunedì,8,21.3,2
 Torino,CERNAIA,Lunedì,9,31.9,3
@@ -3840,17 +3866,18 @@ Torino,CERNAIA,Domenica,14,29.8,1
 Torino,CERNAIA,Domenica,15,55.9,4
 Torino,CERNAIA,Domenica,16,54.8,4
 Torino,CERNAIA,Domenica,17,69.9,3
-Torino,CERNAIA,Domenica,18,55.3,2
+Torino,CERNAIA,Domenica,18,70.2,3
 Torino,CERNAIA,Domenica,19,44.0,3
 Torino,CERNAIA,Domenica,20,12.4,3
 Torino,CERNAIA,Domenica,21,19.0,6
 Torino,CERNAIA,Domenica,22,14.9,3
 Torino,CERNAIA,Domenica,23,6.2,5
-Torino,RICHELMY,Lunedì,0,45.2,3
+Torino,RICHELMY,Lunedì,0,43.3,4
 Torino,RICHELMY,Lunedì,1,43.6,6
 Torino,RICHELMY,Lunedì,2,42.0,3
 Torino,RICHELMY,Lunedì,3,43.3,6
 Torino,RICHELMY,Lunedì,4,39.1,2
+Torino,RICHELMY,Lunedì,5,37.4,1
 Torino,RICHELMY,Lunedì,7,50.9,2
 Torino,RICHELMY,Lunedì,8,42.6,2
 Torino,RICHELMY,Lunedì,9,60.0,3
@@ -3988,17 +4015,18 @@ Torino,RICHELMY,Domenica,14,37.4,1
 Torino,RICHELMY,Domenica,15,34.8,4
 Torino,RICHELMY,Domenica,16,39.8,4
 Torino,RICHELMY,Domenica,17,39.1,3
-Torino,RICHELMY,Domenica,18,36.5,2
+Torino,RICHELMY,Domenica,18,34.5,3
 Torino,RICHELMY,Domenica,19,42.0,3
 Torino,RICHELMY,Domenica,20,39.7,3
 Torino,RICHELMY,Domenica,21,40.6,6
 Torino,RICHELMY,Domenica,22,42.0,3
 Torino,RICHELMY,Domenica,23,40.7,5
-Torino,VENCHI UNICA,Lunedì,0,50.5,3
+Torino,VENCHI UNICA,Lunedì,0,49.6,4
 Torino,VENCHI UNICA,Lunedì,1,50.3,6
 Torino,VENCHI UNICA,Lunedì,2,51.0,3
 Torino,VENCHI UNICA,Lunedì,3,51.1,6
 Torino,VENCHI UNICA,Lunedì,4,48.2,2
+Torino,VENCHI UNICA,Lunedì,5,47.6,1
 Torino,VENCHI UNICA,Lunedì,7,48.1,2
 Torino,VENCHI UNICA,Lunedì,8,50.0,2
 Torino,VENCHI UNICA,Lunedì,9,54.5,3
@@ -4136,17 +4164,18 @@ Torino,VENCHI UNICA,Domenica,14,44.2,1
 Torino,VENCHI UNICA,Domenica,15,45.0,4
 Torino,VENCHI UNICA,Domenica,16,42.3,4
 Torino,VENCHI UNICA,Domenica,17,42.4,3
-Torino,VENCHI UNICA,Domenica,18,46.5,2
+Torino,VENCHI UNICA,Domenica,18,44.6,3
 Torino,VENCHI UNICA,Domenica,19,45.8,3
 Torino,VENCHI UNICA,Domenica,20,47.5,3
 Torino,VENCHI UNICA,Domenica,21,48.3,6
 Torino,VENCHI UNICA,Domenica,22,49.4,3
 Torino,VENCHI UNICA,Domenica,23,50.5,5
-Torino,CTO,Lunedì,0,9.3,3
+Torino,CTO,Lunedì,0,9.9,4
 Torino,CTO,Lunedì,1,11.3,6
 Torino,CTO,Lunedì,2,9.1,3
 Torino,CTO,Lunedì,3,11.1,6
 Torino,CTO,Lunedì,4,6.2,2
+Torino,CTO,Lunedì,5,11.2,1
 Torino,CTO,Lunedì,7,26.1,2
 Torino,CTO,Lunedì,8,30.4,2
 Torino,CTO,Lunedì,9,75.8,3
@@ -4284,17 +4313,18 @@ Torino,CTO,Domenica,14,21.1,1
 Torino,CTO,Domenica,15,15.4,4
 Torino,CTO,Domenica,16,17.2,4
 Torino,CTO,Domenica,17,13.5,3
-Torino,CTO,Domenica,18,12.1,2
+Torino,CTO,Domenica,18,14.7,3
 Torino,CTO,Domenica,19,20.9,3
 Torino,CTO,Domenica,20,11.2,3
 Torino,CTO,Domenica,21,12.2,6
 Torino,CTO,Domenica,22,14.7,3
 Torino,CTO,Domenica,23,9.9,5
-Torino,BIXIO,Lunedì,0,42.4,3
+Torino,BIXIO,Lunedì,0,40.4,4
 Torino,BIXIO,Lunedì,1,28.2,6
 Torino,BIXIO,Lunedì,2,52.8,3
 Torino,BIXIO,Lunedì,3,28.2,6
 Torino,BIXIO,Lunedì,4,31.4,2
+Torino,BIXIO,Lunedì,5,34.1,1
 Torino,BIXIO,Lunedì,7,47.3,2
 Torino,BIXIO,Lunedì,8,26.9,2
 Torino,BIXIO,Lunedì,9,37.6,3
@@ -4432,17 +4462,18 @@ Torino,BIXIO,Domenica,14,21.2,1
 Torino,BIXIO,Domenica,15,30.2,4
 Torino,BIXIO,Domenica,16,29.7,4
 Torino,BIXIO,Domenica,17,34.8,3
-Torino,BIXIO,Domenica,18,23.3,2
+Torino,BIXIO,Domenica,18,25.6,3
 Torino,BIXIO,Domenica,19,21.2,3
 Torino,BIXIO,Domenica,20,51.1,3
 Torino,BIXIO,Domenica,21,26.7,6
 Torino,BIXIO,Domenica,22,40.4,3
 Torino,BIXIO,Domenica,23,34.4,5
-Torino,MADAMA CRISTINA,Lunedì,0,26.3,3
+Torino,MADAMA CRISTINA,Lunedì,0,26.2,4
 Torino,MADAMA CRISTINA,Lunedì,1,28.2,6
 Torino,MADAMA CRISTINA,Lunedì,2,27.7,3
 Torino,MADAMA CRISTINA,Lunedì,3,26.9,6
 Torino,MADAMA CRISTINA,Lunedì,4,25.7,2
+Torino,MADAMA CRISTINA,Lunedì,5,26.6,1
 Torino,MADAMA CRISTINA,Lunedì,7,32.8,2
 Torino,MADAMA CRISTINA,Lunedì,8,35.9,2
 Torino,MADAMA CRISTINA,Lunedì,9,33.5,3
@@ -4580,17 +4611,18 @@ Torino,MADAMA CRISTINA,Domenica,14,59.5,1
 Torino,MADAMA CRISTINA,Domenica,15,47.1,4
 Torino,MADAMA CRISTINA,Domenica,16,46.9,4
 Torino,MADAMA CRISTINA,Domenica,17,36.8,3
-Torino,MADAMA CRISTINA,Domenica,18,36.7,2
+Torino,MADAMA CRISTINA,Domenica,18,50.2,3
 Torino,MADAMA CRISTINA,Domenica,19,32.7,3
 Torino,MADAMA CRISTINA,Domenica,20,42.0,3
 Torino,MADAMA CRISTINA,Domenica,21,38.5,6
 Torino,MADAMA CRISTINA,Domenica,22,35.1,3
 Torino,MADAMA CRISTINA,Domenica,23,29.3,5
-Torino,NIZZA,Lunedì,0,12.1,3
+Torino,NIZZA,Lunedì,0,12.4,4
 Torino,NIZZA,Lunedì,1,13.2,6
 Torino,NIZZA,Lunedì,2,13.0,3
 Torino,NIZZA,Lunedì,3,12.8,6
 Torino,NIZZA,Lunedì,4,13.9,2
+Torino,NIZZA,Lunedì,5,13.7,1
 Torino,NIZZA,Lunedì,7,24.8,2
 Torino,NIZZA,Lunedì,8,22.4,2
 Torino,NIZZA,Lunedì,9,53.4,3
@@ -4728,17 +4760,18 @@ Torino,NIZZA,Domenica,14,11.9,1
 Torino,NIZZA,Domenica,15,10.5,4
 Torino,NIZZA,Domenica,16,10.2,4
 Torino,NIZZA,Domenica,17,11.1,3
-Torino,NIZZA,Domenica,18,10.4,2
+Torino,NIZZA,Domenica,18,10.7,3
 Torino,NIZZA,Domenica,19,11.5,3
 Torino,NIZZA,Domenica,20,11.1,3
 Torino,NIZZA,Domenica,21,11.9,6
 Torino,NIZZA,Domenica,22,12.9,3
 Torino,NIZZA,Domenica,23,12.7,5
-Torino,PALAGIUSTIZIA,Lunedì,0,9.5,3
+Torino,PALAGIUSTIZIA,Lunedì,0,9.1,4
 Torino,PALAGIUSTIZIA,Lunedì,1,11.4,6
 Torino,PALAGIUSTIZIA,Lunedì,2,7.1,3
 Torino,PALAGIUSTIZIA,Lunedì,3,13.7,6
 Torino,PALAGIUSTIZIA,Lunedì,4,11.9,2
+Torino,PALAGIUSTIZIA,Lunedì,5,7.5,1
 Torino,PALAGIUSTIZIA,Lunedì,7,8.9,2
 Torino,PALAGIUSTIZIA,Lunedì,8,19.2,2
 Torino,PALAGIUSTIZIA,Lunedì,9,41.7,3
@@ -4876,17 +4909,18 @@ Torino,PALAGIUSTIZIA,Domenica,14,12.2,1
 Torino,PALAGIUSTIZIA,Domenica,15,11.4,4
 Torino,PALAGIUSTIZIA,Domenica,16,7.8,4
 Torino,PALAGIUSTIZIA,Domenica,17,6.2,3
-Torino,PALAGIUSTIZIA,Domenica,18,13.1,2
+Torino,PALAGIUSTIZIA,Domenica,18,11.5,3
 Torino,PALAGIUSTIZIA,Domenica,19,12.2,3
 Torino,PALAGIUSTIZIA,Domenica,20,8.5,3
 Torino,PALAGIUSTIZIA,Domenica,21,10.8,6
 Torino,PALAGIUSTIZIA,Domenica,22,8.3,3
 Torino,PALAGIUSTIZIA,Domenica,23,12.5,5
-Torino,SOFIA,Lunedì,0,50.2,3
+Torino,SOFIA,Lunedì,0,49.6,4
 Torino,SOFIA,Lunedì,1,53.1,6
 Torino,SOFIA,Lunedì,2,49.1,3
 Torino,SOFIA,Lunedì,3,53.0,6
 Torino,SOFIA,Lunedì,4,52.6,2
+Torino,SOFIA,Lunedì,5,48.5,1
 Torino,SOFIA,Lunedì,7,37.7,2
 Torino,SOFIA,Lunedì,8,45.4,2
 Torino,SOFIA,Lunedì,9,36.8,3
@@ -5024,17 +5058,18 @@ Torino,SOFIA,Domenica,14,39.7,1
 Torino,SOFIA,Domenica,15,40.6,4
 Torino,SOFIA,Domenica,16,33.8,4
 Torino,SOFIA,Domenica,17,36.5,3
-Torino,SOFIA,Domenica,18,43.6,2
+Torino,SOFIA,Domenica,18,40.7,3
 Torino,SOFIA,Domenica,19,46.0,3
 Torino,SOFIA,Domenica,20,43.4,3
 Torino,SOFIA,Domenica,21,48.6,6
 Torino,SOFIA,Domenica,22,48.5,3
 Torino,SOFIA,Domenica,23,51.6,5
-Torino,PORTA PALAZZO,Lunedì,0,20.1,3
+Torino,PORTA PALAZZO,Lunedì,0,17.9,4
 Torino,PORTA PALAZZO,Lunedì,1,22.5,6
 Torino,PORTA PALAZZO,Lunedì,2,11.9,3
 Torino,PORTA PALAZZO,Lunedì,3,25.5,6
 Torino,PORTA PALAZZO,Lunedì,4,13.1,2
+Torino,PORTA PALAZZO,Lunedì,5,11.0,1
 Torino,PORTA PALAZZO,Lunedì,7,17.7,2
 Torino,PORTA PALAZZO,Lunedì,8,31.9,2
 Torino,PORTA PALAZZO,Lunedì,9,45.6,3
@@ -5172,17 +5207,18 @@ Torino,PORTA PALAZZO,Domenica,14,37.8,1
 Torino,PORTA PALAZZO,Domenica,15,30.4,4
 Torino,PORTA PALAZZO,Domenica,16,23.5,4
 Torino,PORTA PALAZZO,Domenica,17,20.3,3
-Torino,PORTA PALAZZO,Domenica,18,26.2,2
+Torino,PORTA PALAZZO,Domenica,18,24.5,3
 Torino,PORTA PALAZZO,Domenica,19,33.9,3
 Torino,PORTA PALAZZO,Domenica,20,11.7,3
 Torino,PORTA PALAZZO,Domenica,21,22.4,6
 Torino,PORTA PALAZZO,Domenica,22,19.6,3
 Torino,PORTA PALAZZO,Domenica,23,19.2,5
-Torino,MERCATO CENTRALE,Lunedì,0,13.9,3
+Torino,MERCATO CENTRALE,Lunedì,0,17.5,4
 Torino,MERCATO CENTRALE,Lunedì,1,5.8,6
 Torino,MERCATO CENTRALE,Lunedì,2,20.9,3
 Torino,MERCATO CENTRALE,Lunedì,3,6.4,6
 Torino,MERCATO CENTRALE,Lunedì,4,12.7,2
+Torino,MERCATO CENTRALE,Lunedì,5,28.2,1
 Torino,MERCATO CENTRALE,Lunedì,7,21.4,2
 Torino,MERCATO CENTRALE,Lunedì,8,16.8,2
 Torino,MERCATO CENTRALE,Lunedì,9,17.3,3
@@ -5320,17 +5356,18 @@ Torino,MERCATO CENTRALE,Domenica,14,29.1,1
 Torino,MERCATO CENTRALE,Domenica,15,29.5,4
 Torino,MERCATO CENTRALE,Domenica,16,45.9,4
 Torino,MERCATO CENTRALE,Domenica,17,48.2,3
-Torino,MERCATO CENTRALE,Domenica,18,6.8,2
+Torino,MERCATO CENTRALE,Domenica,18,19.1,3
 Torino,MERCATO CENTRALE,Domenica,19,20.0,3
 Torino,MERCATO CENTRALE,Domenica,20,19.4,3
 Torino,MERCATO CENTRALE,Domenica,21,7.7,6
 Torino,MERCATO CENTRALE,Domenica,22,24.5,3
 Torino,MERCATO CENTRALE,Domenica,23,9.5,5
-Torino,CAIO MARIO CAMPER,Lunedì,0,21.6,3
+Torino,CAIO MARIO CAMPER,Lunedì,0,41.2,4
 Torino,CAIO MARIO CAMPER,Lunedì,1,36.8,6
 Torino,CAIO MARIO CAMPER,Lunedì,2,21.6,3
 Torino,CAIO MARIO CAMPER,Lunedì,3,33.3,6
 Torino,CAIO MARIO CAMPER,Lunedì,4,22.8,2
+Torino,CAIO MARIO CAMPER,Lunedì,5,100.0,1
 Torino,CAIO MARIO CAMPER,Lunedì,7,25.4,2
 Torino,CAIO MARIO CAMPER,Lunedì,8,50.9,2
 Torino,CAIO MARIO CAMPER,Lunedì,9,23.4,3
@@ -5468,17 +5505,18 @@ Torino,CAIO MARIO CAMPER,Domenica,14,15.8,1
 Torino,CAIO MARIO CAMPER,Domenica,15,30.3,4
 Torino,CAIO MARIO CAMPER,Domenica,16,25.4,4
 Torino,CAIO MARIO CAMPER,Domenica,17,22.8,3
-Torino,CAIO MARIO CAMPER,Domenica,18,27.2,2
+Torino,CAIO MARIO CAMPER,Domenica,18,50.9,3
 Torino,CAIO MARIO CAMPER,Domenica,19,26.3,3
 Torino,CAIO MARIO CAMPER,Domenica,20,24.6,3
 Torino,CAIO MARIO CAMPER,Domenica,21,28.7,6
 Torino,CAIO MARIO CAMPER,Domenica,22,21.6,3
 Torino,CAIO MARIO CAMPER,Domenica,23,28.1,5
-Torino,PALAZZO NUOTO,Lunedì,0,5.1,3
+Torino,PALAZZO NUOTO,Lunedì,0,4.6,4
 Torino,PALAZZO NUOTO,Lunedì,1,6.0,6
 Torino,PALAZZO NUOTO,Lunedì,2,9.1,3
 Torino,PALAZZO NUOTO,Lunedì,3,5.3,6
 Torino,PALAZZO NUOTO,Lunedì,4,5.5,2
+Torino,PALAZZO NUOTO,Lunedì,5,3.2,1
 Torino,PALAZZO NUOTO,Lunedì,7,7.9,2
 Torino,PALAZZO NUOTO,Lunedì,8,5.3,2
 Torino,PALAZZO NUOTO,Lunedì,9,5.6,3
@@ -5616,17 +5654,18 @@ Torino,PALAZZO NUOTO,Domenica,14,4.7,1
 Torino,PALAZZO NUOTO,Domenica,15,8.0,4
 Torino,PALAZZO NUOTO,Domenica,16,38.9,4
 Torino,PALAZZO NUOTO,Domenica,17,4.0,3
-Torino,PALAZZO NUOTO,Domenica,18,5.5,2
+Torino,PALAZZO NUOTO,Domenica,18,7.9,3
 Torino,PALAZZO NUOTO,Domenica,19,4.7,3
 Torino,PALAZZO NUOTO,Domenica,20,4.7,3
 Torino,PALAZZO NUOTO,Domenica,21,18.8,6
 Torino,PALAZZO NUOTO,Domenica,22,11.6,3
 Torino,PALAZZO NUOTO,Domenica,23,4.7,5
-Torino,LINGOTTO,Lunedì,0,4.1,3
+Torino,LINGOTTO,Lunedì,0,4.4,4
 Torino,LINGOTTO,Lunedì,1,3.2,6
 Torino,LINGOTTO,Lunedì,2,3.8,3
 Torino,LINGOTTO,Lunedì,3,3.2,6
 Torino,LINGOTTO,Lunedì,4,4.3,2
+Torino,LINGOTTO,Lunedì,5,4.8,1
 Torino,LINGOTTO,Lunedì,7,4.1,2
 Torino,LINGOTTO,Lunedì,8,5.0,2
 Torino,LINGOTTO,Lunedì,9,5.6,3
@@ -5764,17 +5803,18 @@ Torino,LINGOTTO,Domenica,14,8.2,1
 Torino,LINGOTTO,Domenica,15,14.6,4
 Torino,LINGOTTO,Domenica,16,14.3,4
 Torino,LINGOTTO,Domenica,17,20.0,3
-Torino,LINGOTTO,Domenica,18,12.5,2
+Torino,LINGOTTO,Domenica,18,12.6,3
 Torino,LINGOTTO,Domenica,19,7.3,3
 Torino,LINGOTTO,Domenica,20,7.9,3
 Torino,LINGOTTO,Domenica,21,6.0,6
 Torino,LINGOTTO,Domenica,22,5.3,3
 Torino,LINGOTTO,Domenica,23,3.9,5
-Torino,CAIO MARIO,Lunedì,0,1.3,3
+Torino,CAIO MARIO,Lunedì,0,1.3,4
 Torino,CAIO MARIO,Lunedì,1,1.1,6
 Torino,CAIO MARIO,Lunedì,2,9.6,3
 Torino,CAIO MARIO,Lunedì,3,1.0,6
 Torino,CAIO MARIO,Lunedì,4,1.1,2
+Torino,CAIO MARIO,Lunedì,5,1.4,1
 Torino,CAIO MARIO,Lunedì,7,1.4,2
 Torino,CAIO MARIO,Lunedì,8,0.6,2
 Torino,CAIO MARIO,Lunedì,9,0.7,3
@@ -5912,7 +5952,7 @@ Torino,CAIO MARIO,Domenica,14,0.7,1
 Torino,CAIO MARIO,Domenica,15,1.4,4
 Torino,CAIO MARIO,Domenica,16,17.0,4
 Torino,CAIO MARIO,Domenica,17,1.1,3
-Torino,CAIO MARIO,Domenica,18,1.3,2
+Torino,CAIO MARIO,Domenica,18,1.8,3
 Torino,CAIO MARIO,Domenica,19,1.3,3
 Torino,CAIO MARIO,Domenica,20,1.2,3
 Torino,CAIO MARIO,Domenica,21,2.7,6
