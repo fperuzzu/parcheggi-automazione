@@ -586,9 +586,55 @@ def firenze_ferma(lista, max_ore=6):
     return (_dt.now(_tz.utc).replace(tzinfo=None) - max(date)).total_seconds() / 3600 > max_ore
 
 
+
+# Fonte Firenze aggiornata (dal 12/2026): open data del Comune, dati Firenze Parcheggi, CC-BY 4.0.
+# Stessa logica di motore_db.py: capienza ufficiale (posti_disponibili), scarto dei dati fermi da > 6 ore.
+FIRENZE_OD_API = ("https://data.comune.fi.it/datastore/api/package_show"
+                  "?id=dati-in-tempo-reale-sui-posti-liberi-nei-parcheggi-di-firenze-posti-liberi")
+FIRENZE_OD_GEOJSON = ("https://data.comune.fi.it/datastore/download.php"
+                      "?id=6301&type=99&format=url&file_format=geojson&file_id=23101")
+
+
+def firenze_opendata(timeout=15):
+    """[(nome, liberi, totali, lat, lon)] dal GeoJSON aggiornato, [] se non disponibile o fermo."""
+    from datetime import datetime as _d, timezone as _z
+    from zoneinfo import ZoneInfo
+    h = {"User-Agent": "Mozilla/5.0 (compatible; ParkPulseBot/2.0; +https://parkpulse.it)"}
+    url = FIRENZE_OD_GEOJSON
+    try:
+        meta = requests.get(FIRENZE_OD_API, headers=h, timeout=timeout).json()
+        url = next((r["url"] for r in (meta.get("result") or meta).get("resources") or []
+                    if "geojson" in (r.get("format") or "").lower()), url)
+    except Exception:
+        pass
+    try:
+        data = requests.get(url, headers=h, timeout=timeout).json()
+    except Exception:
+        return []
+    out, date = [], []
+    for f in data.get("features") or []:
+        p = f.get("properties") or {}
+        c = (f.get("geometry") or {}).get("coordinates") or [None, None]
+        try:
+            date.append(_d.strptime(str(p.get("aggiornamento")), "%d-%m-%Y %H:%M")
+                        .replace(tzinfo=ZoneInfo("Europe/Rome")).astimezone(_z.utc))
+            lib, tot = int(p.get("posti_liberi")), int(p.get("posti_disponibili"))
+        except (TypeError, ValueError):
+            continue
+        if p.get("nome") and tot > 0 and 0 <= lib <= tot:
+            out.append((p["nome"], lib, tot, c[1], c[0]))
+    if not date or (_d.now(_z.utc) - max(date)).total_seconds() > 6 * 3600:
+        return []
+    return out
+
+
 @st.cache_data(ttl=120)
 def fetch_firenze() -> pd.DataFrame:
-    """Endpoint unico ParkFreeSpot.json — lista con Name, FreeSpot, Latitude, Longitude."""
+    """Open data aggiornato del Comune; in riserva il vecchio ParkFreeSpot.json (fermo dal 01/09/2026)."""
+    nuovi = firenze_opendata()
+    if nuovi:
+        return pd.DataFrame([{"nome": n, "liberi": lib, "occupati": tot - lib, "totali": tot, "lat": la, "lon": lo}
+                             for n, lib, tot, la, lo in nuovi])
     try:
         headers = {"User-Agent": "Mozilla/5.0 (compatible; ParcheggiBot/1.0)",
                    "Accept": "application/json, */*"}

@@ -62,8 +62,9 @@ CITTA = {
                 "fonte_url": "https://opendata.comune.bologna.it"},
     "Torino": {"slug": "torino", "fonte": "5T Torino — Open Data",
                "fonte_url": "https://opendata.5t.torino.it"},
-    "Firenze": {"slug": "firenze", "fonte": "Comune di Firenze — Open Data",
-                "fonte_url": "https://opendata.comune.fi.it"},
+    # Dati Firenze Parcheggi pubblicati dal Comune con licenza CC-BY 4.0 (attribuzione obbligatoria)
+    "Firenze": {"slug": "firenze", "fonte": "Comune di Firenze — Open Data (dati Firenze Parcheggi, CC-BY 4.0)",
+                "fonte_url": "https://opendata.comune.fi.it/page_dataset_show?id=dati-in-tempo-reale-sui-posti-liberi-nei-parcheggi-di-firenze-posti-liberi"},
 }
 
 
@@ -291,6 +292,7 @@ def calcola(griglia, sintesi, info, oggi_utc):
              "pieni": int(r["pieni"]), "n": int(r["n"])})
 
     parcheggi, catalogo = [], {c: [] for c in CITTA}
+    piatti = set()
     for s in sintesi:
         chiave = (s["citta"], s["nome"])
         if s["citta"] not in CITTA or chiave not in celle:
@@ -303,8 +305,10 @@ def calcola(griglia, sintesi, info, oggi_utc):
         # Serie "piatta": la fonte ripete sempre lo stesso valore (es. Firenze bloccata da settembre 2026).
         # Non è un dato reale: il parcheggio viene escluso da statistiche e catalogo.
         valori = [c["occ"] for c in cc]
+        # Un parcheggio sempre pieno (o sempre vuoto) per poche ore non basta: la città è "ferma"
+        # solo se tutti i suoi parcheggi lo sono (controllo dopo il ciclo).
         if sum(c["n"] for c in cc) >= 20 and max(valori) - min(valori) < 1:
-            FONTI_FERME.add(s["citta"])
+            piatti.add(s["citta"])
             continue
         voce = {
             "nome": s["nome"], "nome_leggibile": nome_leggibile(s["nome"]), "slug": None,
@@ -379,6 +383,7 @@ def calcola(griglia, sintesi, info, oggi_utc):
     parcheggi.sort(key=lambda p: (p["citta"], -(p["media_feriale"] or 0)))
     for c in catalogo:
         catalogo[c].sort(key=lambda v: v["nome_leggibile"])
+    FONTI_FERME.update(c for c in piatti if not catalogo.get(c))
     return parcheggi, catalogo
 
 
