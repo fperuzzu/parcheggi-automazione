@@ -103,3 +103,15 @@ for pg in ["https://www.fipark.com/parcheggi/stazione-santa-maria-novella/", "ht
         print("   …" + re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", h[max(0, m.start() - 150):m.start() + 150])) + "…")
     for l in sorted(set(re.findall(r"(https?://[^\"' ]*(?:api|json|ajax|posti)[^\"' ]*)", h)))[:20]:
         print("   url:", l)
+
+# Dettaglio del dataset aggiornato: licenza e contenuto completo
+r = get(API, params={"id": BASE_ID + "-posti-liberi"})
+if r is not None and r.status_code == 200:
+    j = r.json(); meta = j.get("result") or j
+    print("\n=== LICENZA:", json.dumps({k: meta.get(k) for k in ("license_id", "license_title", "license_url", "license_type", "author", "maintainer", "notes")}, ensure_ascii=False)[:1500])
+    for x in meta.get("resources") or []:
+        print("=== RISORSA:", json.dumps({k: x.get(k) for k in ("url", "format", "license_type", "license", "name", "description")}, ensure_ascii=False)[:800])
+        rr = get(x["url"])
+        if rr is not None:
+            print("=== CONTENUTO:")
+            print(rr.text)
