@@ -2,13 +2,15 @@ name: Auto Update Parcheggi
 
 on:
   schedule:
-    # Riserva: GitHub esegue i cron programmati in modo irregolare (in pratica 2-4 volte al giorno).
-    # La raccolta affidabile ogni 10 minuti la fa il Cloudflare Worker (cartella worker/).
-    - cron: '*/15 * * * *'
+    # GitHub esegue i cron in modo irregolare (in pratica 2-4 volte al giorno): per questo ogni
+    # esecuzione resta attiva ~5h40m leggendo i dati ogni 15 minuti e alla fine si rilancia da sola.
+    # Il cron serve solo a far ripartire la catena se si interrompe.
+    - cron: '*/30 * * * *'
   workflow_dispatch:
 
 permissions:
   contents: write
+  actions: write   # per rilanciare se stesso a fine giro
 
 concurrency:
   group: scraper
@@ -30,32 +32,44 @@ jobs:
       - name: Install dependencies
         run: pip install requests
 
-      - name: Run scraper
+      # Ogni 15 minuti: legge le fonti, salva nello storico Turso e pubblica live.json
+      # sul branch "live-data" (il sito lo legge da raw.githubusercontent.com; "main" non cambia,
+      # quindi niente rebuild del sito né riavvio dell'app Streamlit).
+      - name: Raccolta dati ogni 15 minuti
+        timeout-minutes: 345
         env:
           TURSO_URL:   ${{ secrets.TURSO_URL }}
           TURSO_TOKEN: ${{ secrets.TURSO_TOKEN }}
-        run: |
-          # Lo storico è il vero patrimonio del progetto: si conserva per 2 anni.
-          # (La sitemap e le pagine SEO sono rigenerate 1 volta al giorno da genera_sito.yml,
-          #  non qui: un commit ogni 15 minuti faceva ripartire l'app Streamlit.)
-          DAY=$(date +%u)
-          HOUR=$(date +%H)
-          if [ "$DAY" = "7" ] && [ "$HOUR" = "02" ]; then
-            python motore_db.py --pulisci --retention 730 --live-json live.json
-          else
-            python motore_db.py --live-json live.json
-          fi
-
-      # Fallback per il sito: l'ultimo snapshot finisce sul branch "live-data"
-      # (un solo commit, sovrascritto ogni volta) e il sito lo legge da
-      # raw.githubusercontent.com. Non tocca "main", quindi niente rebuild/redeploy.
-      - name: Pubblica live.json sul branch live-data
-        env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          [ -s live.json ] || { echo "live.json assente"; exit 0; }
-          mkdir -p /tmp/live && cp live.json /tmp/live/ && cd /tmp/live
-          git init -q -b live-data
-          git add live.json
-          git -c user.name="ParkPulse Bot" -c user.email="bot@parkpulse.it" commit -qm "live $(date -u +%FT%TZ)"
-          git push -qf "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" live-data
+          pubblica() {
+            [ -s live.json ] || return 0
+            rm -rf /tmp/live && mkdir -p /tmp/live && cp live.json /tmp/live/
+            ( cd /tmp/live && git init -q -b live-data && git add live.json &&
+              git -c user.name="ParkPulse Bot" -c user.email="bot@parkpulse.it" commit -qm "live $(date -u +%FT%TZ)" &&
+              git push -qf "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" live-data ) \
+              || echo "::warning::pubblicazione live.json non riuscita"
+          }
+          fine=$(( $(date +%s) + 335*60 ))   # ~5h35m, entro il limite di 6 ore di GitHub
+          giro=0
+          while :; do
+            giro=$((giro+1)); inizio=$(date +%s)
+            # Lo storico si conserva 2 anni: la pulizia gira la domenica nell'ora delle 02 UTC
+            extra=""
+            if [ "$(date -u +%u)" = "7" ] && [ "$(date -u +%H)" = "02" ] && [ ! -f /tmp/pulito ]; then
+              extra="--pulisci --retention 730"; touch /tmp/pulito
+            fi
+            echo "── giro $giro $(date -u +%FT%TZ)"
+            python motore_db.py $extra --live-json live.json || echo "::warning::raccolta non riuscita al giro $giro"
+            pubblica
+            prossimo=$(( inizio + 900 ))
+            [ "$prossimo" -lt "$fine" ] || break
+            sleep $(( prossimo - $(date +%s) > 0 ? prossimo - $(date +%s) : 1 ))
+          done
+          echo "Giri completati: $giro"
+
+      - name: Rilancia la raccolta
+        if: ${{ !cancelled() }}   # annullando l'esecuzione a mano la catena si ferma
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run main.yml --ref main -R "$GITHUB_REPOSITORY" || echo "::warning::rilancio non riuscito"
