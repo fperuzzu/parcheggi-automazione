@@ -2,7 +2,7 @@
 
 > Posti liberi in tempo reale e statistiche di occupazione dei parcheggi in struttura italiani, calcolati esclusivamente dai dati open data ufficiali dei Comuni e delle agenzie di mobilità. Progetto indipendente, gratuito, senza pubblicità.
 
-Aggiornato il 2026-12-08. Rilevazioni nello storico: 16845. Orari in ora italiana. Occupazione = 1 − posti liberi / posti totali.
+Aggiornato il 2026-12-08. Rilevazioni nello storico: 16894. Orari in ora italiana. Occupazione = 1 − posti liberi / posti totali.
 
 ## Città
 - [Parcheggi Bologna](https://parkpulse.it/bologna/): 3 parcheggi, 1.352 posti; occupazione media nei feriali 8–21: 55%; fonte Comune di Bologna — Open Data (https://opendata.comune.bologna.it).
@@ -10,7 +10,7 @@ Aggiornato il 2026-12-08. Rilevazioni nello storico: 16845. Orari in ora italian
 - [Parcheggi Firenze](https://parkpulse.it/firenze/): 12 parcheggi, 5.476 posti; fonte Comune di Firenze — Open Data (dati Firenze Parcheggi, CC-BY 4.0) (https://opendata.comune.fi.it/page_dataset_show?id=dati-in-tempo-reale-sui-posti-liberi-nei-parcheggi-di-firenze-posti-liberi).
 
 ## Pagine dei parcheggi
-- [Parcheggio VIII Agosto, Bologna](https://parkpulse.it/parcheggi/parcheggio-viii-agosto-bologna): 625 posti, ora di punta nei feriali 14:00, occupazione media feriale 67%
+- [Parcheggio VIII Agosto, Bologna](https://parkpulse.it/parcheggi/parcheggio-viii-agosto-bologna): 625 posti, ora di punta nei feriali 14:00, occupazione media feriale 68%
 - [Parcheggio Riva Reno, Bologna](https://parkpulse.it/parcheggi/parcheggio-riva-reno-bologna): 470 posti, ora di punta nei feriali 14:00, occupazione media feriale 45%
 - [Parcheggio Autostazione, Bologna](https://parkpulse.it/parcheggi/parcheggio-autostazione-bologna): 257 posti, ora di punta nei feriali 14:00, occupazione media feriale 43%
 - [Parcheggio Porta Nuova FS, Torino](https://parkpulse.it/parcheggi/parcheggio-porta-nuova-fs-torino): 242 posti, ora di punta nei feriali 13:00, occupazione media feriale 90%
@@ -18,34 +18,34 @@ Aggiornato il 2026-12-08. Rilevazioni nello storico: 16845. Orari in ora italian
 - [Parcheggio Porta Susa FS, Torino](https://parkpulse.it/parcheggi/parcheggio-porta-susa-fs-torino): 123 posti, ora di punta nei feriali 13:00, occupazione media feriale 84%
 - [Parcheggio Santo Stefano, Torino](https://parkpulse.it/parcheggi/parcheggio-santo-stefano-torino): 344 posti, ora di punta nei feriali 13:00, occupazione media feriale 81%
 - [Parcheggio Re Umberto, Torino](https://parkpulse.it/parcheggi/parcheggio-re-umberto-torino): 125 posti, ora di punta nei feriali 10:00, occupazione media feriale 77%
-- [Parcheggio D'Azeglio Galilei, Torino](https://parkpulse.it/parcheggi/parcheggio-d-azeglio-galilei-torino): 223 posti, ora di punta nei feriali 10:00, occupazione media feriale 72%
-- [Parcheggio Palestro, Torino](https://parkpulse.it/parcheggi/parcheggio-palestro-torino): 113 posti, ora di punta nei feriali 11:00, occupazione media feriale 70%
+- [Parcheggio D'Azeglio Galilei, Torino](https://parkpulse.it/parcheggi/parcheggio-d-azeglio-galilei-torino): 223 posti, ora di punta nei feriali 10:00, occupazione media feriale 71%
 - [Parcheggio Valdo Fusi, Torino](https://parkpulse.it/parcheggi/parcheggio-valdo-fusi-torino): 457 posti, ora di punta nei feriali 12:00, occupazione media feriale 70%
-- [Parcheggio Roma S.Carlo Castello, Torino](https://parkpulse.it/parcheggi/parcheggio-roma-s-carlo-castello-torino): 786 posti, ora di punta nei feriali 15:00, occupazione media feriale 69%
+- [Parcheggio Palestro, Torino](https://parkpulse.it/parcheggi/parcheggio-palestro-torino): 113 posti, ora di punta nei feriali 11:00, occupazione media feriale 70%
+- [Parcheggio Roma S.Carlo Castello, Torino](https://parkpulse.it/parcheggi/parcheggio-roma-s-carlo-castello-torino): 786 posti, ora di punta nei feriali 15:00, occupazione media feriale 70%
 - [Parcheggio Galileo Ferraris, Torino](https://parkpulse.it/parcheggi/parcheggio-galileo-ferraris-torino): 276 posti, ora di punta nei feriali 12:00, occupazione media feriale 66%
-- [Parcheggio Bolzano, Torino](https://parkpulse.it/parcheggi/parcheggio-bolzano-torino): 858 posti, ora di punta nei feriali 12:00, occupazione media feriale 66%
+- [Parcheggio Bolzano, Torino](https://parkpulse.it/parcheggi/parcheggio-bolzano-torino): 858 posti, ora di punta nei feriali 12:00, occupazione media feriale 65%
 - [Parcheggio Lancia, Torino](https://parkpulse.it/parcheggi/parcheggio-lancia-torino): 323 posti, ora di punta nei feriali 20:00, occupazione media feriale 64%
-- [Parcheggio Ventimiglia, Torino](https://parkpulse.it/parcheggi/parcheggio-ventimiglia-torino): 303 posti, ora di punta nei feriali 11:00, occupazione media feriale 64%
-- [Parcheggio Vittorio, Torino](https://parkpulse.it/parcheggi/parcheggio-vittorio-torino): 476 posti, ora di punta nei feriali 14:00, occupazione media feriale 60%
-- [Parcheggio Fontanesi, Torino](https://parkpulse.it/parcheggi/parcheggio-fontanesi-torino): 358 posti, ora di punta nei feriali 11:00, occupazione media feriale 59%
-- [Parcheggio Monti, Torino](https://parkpulse.it/parcheggi/parcheggio-monti-torino): 153 posti, ora di punta nei feriali 13:00, occupazione media feriale 57%
+- [Parcheggio Ventimiglia, Torino](https://parkpulse.it/parcheggi/parcheggio-ventimiglia-torino): 303 posti, ora di punta nei feriali 11:00, occupazione media feriale 63%
+- [Parcheggio Vittorio, Torino](https://parkpulse.it/parcheggi/parcheggio-vittorio-torino): 476 posti, ora di punta nei feriali 14:00, occupazione media feriale 61%
+- [Parcheggio Fontanesi, Torino](https://parkpulse.it/parcheggi/parcheggio-fontanesi-torino): 358 posti, ora di punta nei feriali 11:00, occupazione media feriale 58%
+- [Parcheggio Monti, Torino](https://parkpulse.it/parcheggi/parcheggio-monti-torino): 153 posti, ora di punta nei feriali 13:00, occupazione media feriale 56%
 - [Parcheggio Bodoni, Torino](https://parkpulse.it/parcheggi/parcheggio-bodoni-torino): 460 posti, ora di punta nei feriali 14:00, occupazione media feriale 56%
-- [Parcheggio Molinette, Torino](https://parkpulse.it/parcheggi/parcheggio-molinette-torino): 481 posti, ora di punta nei feriali 10:00, occupazione media feriale 55%
+- [Parcheggio Cernaia, Torino](https://parkpulse.it/parcheggi/parcheggio-cernaia-torino): 94 posti, ora di punta nei feriali 12:00, occupazione media feriale 55%
 - [Parcheggio Stati Uniti, Torino](https://parkpulse.it/parcheggi/parcheggio-stati-uniti-torino): 500 posti, ora di punta nei feriali 13:00, occupazione media feriale 55%
-- [Parcheggio Cernaia, Torino](https://parkpulse.it/parcheggi/parcheggio-cernaia-torino): 94 posti, ora di punta nei feriali 12:00, occupazione media feriale 54%
+- [Parcheggio Molinette, Torino](https://parkpulse.it/parcheggi/parcheggio-molinette-torino): 481 posti, ora di punta nei feriali 10:00, occupazione media feriale 55%
 - [Parcheggio Emanuele Filiberto, Torino](https://parkpulse.it/parcheggi/parcheggio-emanuele-filiberto-torino): 110 posti, ora di punta nei feriali 20:00, occupazione media feriale 54%
 - [Parcheggio Bacigalupo, Torino](https://parkpulse.it/parcheggi/parcheggio-bacigalupo-torino): 326 posti, ora di punta nei feriali 10:00, occupazione media feriale 54%
-- [Parcheggio Ancona, Torino](https://parkpulse.it/parcheggi/parcheggio-ancona-torino): 148 posti, ora di punta nei feriali 13:00, occupazione media feriale 54%
+- [Parcheggio Ancona, Torino](https://parkpulse.it/parcheggi/parcheggio-ancona-torino): 148 posti, ora di punta nei feriali 13:00, occupazione media feriale 53%
 - [Parcheggio Richelmy, Torino](https://parkpulse.it/parcheggi/parcheggio-richelmy-torino): 115 posti, ora di punta nei feriali 11:00, occupazione media feriale 51%
 - [Parcheggio Venchi Unica, Torino](https://parkpulse.it/parcheggi/parcheggio-venchi-unica-torino): 437 posti, ora di punta nei feriali 09:00, occupazione media feriale 50%
 - [Parcheggio CTO, Torino](https://parkpulse.it/parcheggi/parcheggio-cto-torino): 161 posti, ora di punta nei feriali 10:00, occupazione media feriale 49%
 - [Parcheggio Bixio, Torino](https://parkpulse.it/parcheggi/parcheggio-bixio-torino): 255 posti, ora di punta nei feriali 12:00, occupazione media feriale 47%
 - [Parcheggio Madama Cristina, Torino](https://parkpulse.it/parcheggi/parcheggio-madama-cristina-torino): 259 posti, ora di punta nei feriali 11:00, occupazione media feriale 46%
-- [Parcheggio Nizza, Torino](https://parkpulse.it/parcheggi/parcheggio-nizza-torino): 371 posti, ora di punta nei feriali 11:00, occupazione media feriale 41%
+- [Parcheggio Nizza, Torino](https://parkpulse.it/parcheggi/parcheggio-nizza-torino): 371 posti, ora di punta nei feriali 11:00, occupazione media feriale 40%
 - [Parcheggio Sofia, Torino](https://parkpulse.it/parcheggi/parcheggio-sofia-torino): 272 posti, ora di punta nei feriali 20:00, occupazione media feriale 34%
 - [Parcheggio Porta Palazzo, Torino](https://parkpulse.it/parcheggi/parcheggio-porta-palazzo-torino): 653 posti, ora di punta nei feriali 11:00, occupazione media feriale 34%
+- [Parcheggio Mercato Centrale, Torino](https://parkpulse.it/parcheggi/parcheggio-mercato-centrale-torino): 110 posti, ora di punta nei feriali 12:00, occupazione media feriale 34%
 - [Parcheggio Palagiustizia, Torino](https://parkpulse.it/parcheggi/parcheggio-palagiustizia-torino): 616 posti, ora di punta nei feriali 10:00, occupazione media feriale 33%
-- [Parcheggio Mercato Centrale, Torino](https://parkpulse.it/parcheggi/parcheggio-mercato-centrale-torino): 110 posti, ora di punta nei feriali 12:00, occupazione media feriale 33%
 - [Parcheggio Caio Mario Camper, Torino](https://parkpulse.it/parcheggi/parcheggio-caio-mario-camper-torino): 57 posti, ora di punta nei feriali 16:00, occupazione media feriale 23%
 - [Parcheggio Palazzo Nuoto, Torino](https://parkpulse.it/parcheggi/parcheggio-palazzo-nuoto-torino): 190 posti, ora di punta nei feriali 13:00, occupazione media feriale 13%
 - [Parcheggio Lingotto, Torino](https://parkpulse.it/parcheggi/parcheggio-lingotto-torino): 3100 posti, ora di punta nei feriali 12:00, occupazione media feriale 8%
