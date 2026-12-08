@@ -64,3 +64,29 @@ for u in ["https://datastore.comune.fi.it/od/ParkFreeSpot.json",
           "https://datigis.comune.fi.it/fipark_posti_liberi.geojson",
           "https://www.firenzeparcheggi.it/"]:
     mostra(u)
+
+
+# Pagine HTML: estrae i link a dati (json, geojson, api) e il testo vicino a "liberi"
+PAGINE = ["https://opendata.comune.fi.it/page_dataset_show?id=dati-in-tempo-reale-sui-posti-liberi-nei-parcheggi-di-firenze",
+          "https://opendata.comune.fi.it/page_dataset_show?id=dati-in-tempo-reale-sui-posti-liberi-nei-parcheggi-di-firenze-fortezza",
+          "https://www.firenzeparcheggi.it/"]
+trovati = []
+for pg in PAGINE:
+    r = get(pg)
+    if r is None:
+        continue
+    h = r.text
+    print(f"\n### {pg} → HTTP {r.status_code}, {len(h)} byte")
+    link = sorted(set(re.findall(r"""(?:href|src|url|data-[a-z-]+)\s*[=:]\s*["']([^"'\s>]+)""", h)))
+    for l in link:
+        if re.search(r"json|geojson|/api|posti|disponib|park|ajax|wp-json|admin-ajax", l, re.I):
+            print("   link:", l)
+            if l.startswith("/"):
+                l = re.match(r"https?://[^/]+", pg).group(0) + l
+            if l.startswith("http") and re.search(r"json|/api|posti|ajax", l, re.I):
+                trovati.append(l)
+    for m in list(re.finditer(r"liber", h, re.I))[:8]:
+        frammento = re.sub(r"<[^>]+>", " ", h[max(0, m.start() - 200):m.start() + 200])
+        print("   …" + re.sub(r"\s+", " ", frammento) + "…")
+for u in trovati[:30]:
+    mostra(u)
