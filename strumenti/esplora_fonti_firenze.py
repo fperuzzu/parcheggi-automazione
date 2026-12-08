@@ -66,27 +66,40 @@ for u in ["https://datastore.comune.fi.it/od/ParkFreeSpot.json",
     mostra(u)
 
 
-# Pagine HTML: estrae i link a dati (json, geojson, api) e il testo vicino a "liberi"
-PAGINE = ["https://opendata.comune.fi.it/page_dataset_show?id=dati-in-tempo-reale-sui-posti-liberi-nei-parcheggi-di-firenze",
-          "https://opendata.comune.fi.it/page_dataset_show?id=dati-in-tempo-reale-sui-posti-liberi-nei-parcheggi-di-firenze-fortezza",
-          "https://www.firenzeparcheggi.it/"]
-trovati = []
-for pg in PAGINE:
+# Dataset del Comune: risorse elencate dall'API del portale (data.comune.fi.it/datastore/api)
+API = "https://data.comune.fi.it/datastore/api/package_show"
+BASE_ID = "dati-in-tempo-reale-sui-posti-liberi-nei-parcheggi-di-firenze"
+SUFFISSI = ["", "-posti-liberi", "-alberti", "-beccaria", "-careggi", "-fortezza", "-oltrarno", "-palazzo-giustizia",
+            "-parterre", "-pieraccini", "-san-lorenzo", "-santambrogio", "-stazione-binario-16", "-stazione-smn",
+            "-porta-al-prato"]
+risorse = []
+for suf in SUFFISSI:
+    r = get(API, params={"id": BASE_ID + suf})
+    if r is None or r.status_code != 200:
+        print(f"package_show {suf or '(principale)'}: {r.status_code if r is not None else 'errore'}")
+        continue
+    try:
+        j = r.json()
+    except Exception:
+        print(f"package_show {suf}: risposta non JSON: {r.text[:200]}")
+        continue
+    res = (j.get("result") or j).get("resources") or []
+    print(f"\n# dataset {suf or '(principale)'}: {len(res)} risorse, modificato {(j.get('result') or j).get('metadata_modified')}")
+    for x in res:
+        print(f"   {x.get('format')} {x.get('url')} (ultima modifica {x.get('last_modified') or x.get('metadata_modified')})")
+        if x.get("url", "").startswith("http"):
+            risorse.append(x["url"])
+for u in risorse:
+    mostra(u)
+
+# Pagine del gestore (Fipark): c'è un dato di disponibilità? (solo per capire, non per riuso)
+for pg in ["https://www.fipark.com/parcheggi/stazione-santa-maria-novella/", "https://www.fipark.com/parcheggi/"]:
     r = get(pg)
     if r is None:
         continue
     h = r.text
     print(f"\n### {pg} → HTTP {r.status_code}, {len(h)} byte")
-    link = sorted(set(re.findall(r"""(?:href|src|url|data-[a-z-]+)\s*[=:]\s*["']([^"'\s>]+)""", h)))
-    for l in link:
-        if re.search(r"json|geojson|/api|posti|disponib|park|ajax|wp-json|admin-ajax", l, re.I):
-            print("   link:", l)
-            if l.startswith("/"):
-                l = re.match(r"https?://[^/]+", pg).group(0) + l
-            if l.startswith("http") and re.search(r"json|/api|posti|ajax", l, re.I):
-                trovati.append(l)
-    for m in list(re.finditer(r"liber", h, re.I))[:8]:
-        frammento = re.sub(r"<[^>]+>", " ", h[max(0, m.start() - 200):m.start() + 200])
-        print("   …" + re.sub(r"\s+", " ", frammento) + "…")
-for u in trovati[:30]:
-    mostra(u)
+    for m in list(re.finditer(r"liber|disponibil|posti", h, re.I))[:10]:
+        print("   …" + re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", h[max(0, m.start() - 150):m.start() + 150])) + "…")
+    for l in sorted(set(re.findall(r"(https?://[^\"' ]*(?:api|json|ajax|posti)[^\"' ]*)", h)))[:20]:
+        print("   url:", l)
