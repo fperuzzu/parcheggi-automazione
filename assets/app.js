@@ -459,6 +459,7 @@
         d.lista.forEach(function (p) { lib += p.liberi || 0; tot += p.totali || 0; });
         var occ = tot ? Math.round((1 - lib / tot) * 100) : 0;
         var piuLiberi = d.lista.filter(function (p) { return p.tipico != null && p.occ != null && p.occ - p.tipico <= -10; }).length;
+        var conSolito = d.lista.filter(function (p) { return p.tipico != null && p.occ != null; }).length;
         elSommario.innerHTML =
           '<div class="stat"><div class="v accent">' + fmtNum(lib) + '</div><div class="l">posti liberi</div></div>' +
           '<div class="stat"><div class="v">' + occ + '%</div><div class="l">occupazione</div></div>' +
@@ -467,7 +468,8 @@
           '</div><div class="l">' + (d.attesi > d.lista.length ? "parcheggi con dati adesso" : "parcheggi") + "</div></div>" +
           '<p class="sommario-nota' + (piuLiberi ? "" : " neutra") + '">' + (piuLiberi
             ? piuLiberi + (piuLiberi === 1 ? " parcheggio è più libero" : " parcheggi sono più liberi") + " del solito a quest'ora"
-            : "Disponibilità in linea con il solito a quest'ora") + "</p>";
+            : conSolito ? "Disponibilità in linea con il solito a quest'ora"
+            : "Il confronto con il solito comparirà quando lo storico sarà sufficiente") + "</p>";
       } else if (d.sospesa) {
         elStato.innerHTML = '<span class="dot off"></span>Dati in tempo reale sospesi';
         elAvviso.hidden = true;   // l'avviso dettagliato è già nella pagina
