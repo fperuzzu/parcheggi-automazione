@@ -1,15 +1,14 @@
 /* ParkPulse — logica live del sito statico.
  *
- * Fonti dei dati live, in ordine:
- *   1. /api/live            Cloudflare Worker (tempo reale, cartella worker/)
- *   2. live.json su GitHub   ultimo snapshot salvato da GitHub Actions (fallback)
+ * Fonte dei dati live: live.json sul branch "live-data", aggiornato ogni 15 minuti da GitHub Actions.
+ * (Se un giorno il Worker Cloudflare della cartella worker/ verrà pubblicato, il suo indirizzo
+ *  .../api/live va aggiunto in testa a LIVE_SOURCES.)
  * Se nessuna risponde si mostra "di solito a quest'ora" da /data/catalogo.json.
  */
 (function () {
   "use strict";
 
   var LIVE_SOURCES = [
-    "/api/live",
     "https://raw.githubusercontent.com/fperuzzu/parcheggi-automazione/live-data/live.json"
   ];
   var VECCHIO_MIN = 40;        // oltre questa età i dati sono segnalati come non aggiornati
