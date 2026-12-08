@@ -432,7 +432,16 @@
       });
       var f = stato.filtro.trim().toLowerCase();
       var vis = ordina(d.lista).filter(function (p) { return !f || p.titolo.toLowerCase().indexOf(f) >= 0; });
-      if (d.sospesa) { elLista.innerHTML = ""; elStato.innerHTML = '<span class="dot off"></span>Dati in tempo reale sospesi'; return; }
+      if (d.sospesa) {
+        elLista.innerHTML = ""; elStato.innerHTML = '<span class="dot off"></span>Dati in tempo reale sospesi';
+        // Mappa con le posizioni dell'anagrafica ufficiale (nessun dato live)
+        aggiornaMappa($$(".anag[data-lat]").map(function (a) {
+          return { titolo: a.getAttribute("data-nome"), lat: parseFloat(a.getAttribute("data-lat")),
+                   lon: parseFloat(a.getAttribute("data-lon")), totali: parseInt(a.getAttribute("data-posti"), 10) || 0,
+                   liberi: null, occ: null, tipico: null, slug: "" };
+        }));
+        return;
+      }
       elLista.innerHTML = vis.length ? vis.map(cardHTML).join("")
         : '<p class="skeleton">' + (d.lista.length ? "Nessun parcheggio corrisponde alla ricerca."
           : d.sospesa ? "Nessun dato da mostrare finché la fonte ufficiale non riprenderà ad aggiornarsi."

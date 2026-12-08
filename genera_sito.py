@@ -897,9 +897,12 @@ def genera_citta(c, stats, catalogo_c, oggi, anagrafica=()):
     sosp = sospesa(c, catalogo_c)
     quando = NOTE_SOSPENSIONE.get(c, "da alcune settimane")
     if sosp:
-        titolo = f"Parcheggi {c}: dati in tempo reale sospesi | ParkPulse"
-        descr = (f"La fonte open data dei parcheggi di {c} non si aggiorna {quando}: ParkPulse non mostra "
-                 "numeri non verificati. I dati torneranno appena la fonte riprenderà.")
+        n_an = len(anagrafica)
+        titolo = (f"Parcheggi {c}: i {n_an} parcheggi in struttura, mappa e indicazioni | ParkPulse" if n_an
+                  else f"Parcheggi {c}: dati in tempo reale sospesi | ParkPulse")
+        descr = ((f"I {n_an} parcheggi in struttura di {c} con posizione, capienza e navigazione. "
+                  if n_an else "")
+                 + f"Posti liberi in tempo reale sospesi: la fonte open data ufficiale non si aggiorna {quando}.")
     else:
         titolo = f"Parcheggi {c} liberi adesso: {n_cat} in tempo reale | ParkPulse"
         descr = (f"Posti liberi adesso nei {n_cat} parcheggi di {c} ({num(posti)} posti), dai dati ufficiali: "
@@ -970,14 +973,22 @@ aggiornate il {oggi.strftime('%d/%m/%Y')}. Fonte: <a href="{CITTA[c]['fonte_url'
             nav = (f'<a class="go" href="https://www.google.com/maps/dir/?api=1&destination={r["lat"]},{r["lon"]}'
                    f'&travelmode=driving" data-ev="naviga_maps">Vai ›</a>') if r.get("lat") and r.get("lon") else ""
             posti_txt = f"{num(r['totali'])} posti (capienza dichiarata dal gestore)" if r.get("totali") else ""
-            righe_a.append(f'<article class="anag park"><div class="park-main"><h3>{e(nome_leggibile(r["nome"]))}</h3>'
+            geo_attr = (f' data-lat="{r["lat"]}" data-lon="{r["lon"]}" data-posti="{int(r.get("totali") or 0)}"'
+                        if r.get("lat") and r.get("lon") else "")
+            righe_a.append(f'<article class="anag park"{geo_attr} data-nome="{e(nome_leggibile(r["nome"]))}">'
+                           f'<div class="park-main"><h3>{e(nome_leggibile(r["nome"]))}</h3>'
                            f'<div class="park-meta">{posti_txt}</div></div><div class="park-side">{nav}</div></article>')
         tot_posti = sum(int(r.get("totali") or 0) for r in anagrafica)
         elenco_sosp = f"""
 <h2>I {len(anagrafica)} parcheggi di {c} che monitoriamo</h2>
 <p class="sotto-h">Nomi e posizioni arrivano dall'anagrafica della fonte ufficiale; in tutto {num(tot_posti)} posti.
 Puoi usare «Vai» per la navigazione, ma la disponibilità in tempo reale tornerà solo quando la fonte riprenderà.</p>
-<div class="park-list">{''.join(righe_a)}</div>
+<div class="toolbar"><button id="btn-mappa" class="chip" type="button" aria-expanded="false" aria-controls="box-mappa">Mappa</button></div>
+<div class="live-grid">
+  <div class="park-list">{''.join(righe_a)}</div>
+  <aside id="box-mappa" class="box-mappa"><div id="mappa" class="mappa" role="region" aria-label="Mappa dei parcheggi di {c}"></div>
+  <p class="note legenda-mappa">Posizioni dall'anagrafica ufficiale · posti liberi non disponibili</p></aside>
+</div>
 <h2>Cosa troverai qui quando i dati torneranno</h2>
 <div class="box"><p>Per ogni parcheggio di {c}: posti liberi aggiornati, confronto con «di solito a quest'ora»,
 ora di punta e orari consigliati calcolati sullo storico, come già succede per
@@ -1081,7 +1092,18 @@ dello stesso dato: li abbiamo cancellati per non falsare le medie.</p></div>"""
                      **({"geo": {"@type": "GeoCoordinates", "latitude": v["lat"], "longitude": v["lon"]}}
                         if v.get("lat") and v.get("lon") else {}),
                      "amenityFeature": {"@type": "LocationFeatureSpecification", "name": "Posti auto", "value": v["posti"]}}}
-                 for i, v in enumerate(catalogo_c, 1)]}} if catalogo_c and not sosp else {})},
+                 for i, v in enumerate(catalogo_c, 1)]}} if catalogo_c and not sosp else {}),
+         **({"mainEntity": {"@type": "ItemList", "name": f"Parcheggi in struttura a {c}", "numberOfItems": len(anagrafica),
+             "itemListElement": [
+                 {"@type": "ListItem", "position": i, "item": {
+                     "@type": "ParkingFacility", "name": f"Parcheggio {nome_leggibile(r['nome'])}",
+                     "address": {"@type": "PostalAddress", "addressLocality": c, "addressCountry": "IT"},
+                     **({"geo": {"@type": "GeoCoordinates", "latitude": r["lat"], "longitude": r["lon"]}}
+                        if r.get("lat") and r.get("lon") else {}),
+                     **({"amenityFeature": {"@type": "LocationFeatureSpecification", "name": "Posti auto",
+                                            "value": int(r["totali"])}} if r.get("totali") else {})}}
+                 for i, r in enumerate(sorted(anagrafica, key=lambda r: nome_leggibile(r["nome"])), 1)]}}
+            if sosp and anagrafica else {})},
         {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": 1, "name": "ParkPulse", "item": SITE + "/"},
             {"@type": "ListItem", "position": 2, "name": f"Parcheggi {c}", "item": url}]},
@@ -1089,7 +1111,7 @@ dello stesso dato: li abbiamo cancellati per non falsare le medie.</p></div>"""
             {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]},
     ]
     attrs = f'data-page="citta" data-citta="{c}"' + (' data-sospesa="1"' if sosp else "")
-    return pagina(titolo, descr, url, corpo, jsonld, attrs, attiva=c, robots="noindex,follow" if sosp else "")
+    return pagina(titolo, descr, url, corpo, jsonld, attrs, attiva=c)
 
 
 def elenco_naturale(voci):
@@ -1218,7 +1240,7 @@ def genera_llms(per_citta, catalogo, tot, oggi):
         cat = catalogo.get(c, [])
         url = f"{SITE}/{CITTA[c]['slug']}/"
         if sospesa(c, cat):
-            righe.append(f"- {c}: dati sospesi, la fonte ufficiale ({CITTA[c]['fonte']}) non si aggiorna "
+            righe.append(f"- [Parcheggi {c}]({url}): elenco e mappa dei parcheggi in struttura; dati sospesi, la fonte ufficiale ({CITTA[c]['fonte']}) non si aggiorna "
                          f"{NOTE_SOSPENSIONE.get(c, 'da tempo')}. Nessun dato pubblicato finché non riprende.")
             continue
         idx = indice_citta(per_citta[c]) if per_citta[c] else None
@@ -1384,8 +1406,8 @@ Le statistiche vengono calcolate ogni notte dai dati ufficiali raccolti da ParkP
     scrivi(os.path.join(out, "llms.txt"), genera_llms(per_citta, catalogo, tot, oggi))
 
     # 6. Sitemap
-    urls = [(f"{SITE}/", "1.0")] + [(f"{SITE}/{CITTA[c]['slug']}/", "0.9") for c in CITTA
-                                     if not sospesa(c, catalogo[c])]
+    urls = [(f"{SITE}/", "1.0")] + [(f"{SITE}/{CITTA[c]['slug']}/", "0.9" if not sospesa(c, catalogo[c]) else "0.6")
+                                     for c in CITTA]
     if parcheggi or os.path.exists(os.path.join(out, "osservatorio", "index.html")):
         urls.append((f"{SITE}/osservatorio/", "0.8"))
     urls += [(f"{SITE}/parcheggi/{p['slug']}", "0.7") for p in parcheggi]
