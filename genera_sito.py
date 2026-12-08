@@ -798,6 +798,14 @@ def genera_osservatorio(parcheggi, tot, oggi, catalogo):
     per_citta = {c: [p for p in parcheggi if p["citta"] == c] for c in CITTA}
     sezioni, riassunto = [], []
     for c, lista in per_citta.items():
+        if not lista and catalogo.get(c) and c not in FONTI_FERME:
+            # Dati appena ripresi (o parcheggi nuovi): conteggio dichiarato, statistiche non ancora calcolabili
+            sezioni.append(f'<h2 id="{CITTA[c]["slug"]}">{c}</h2><p>A {c} ParkPulse monitora '
+                           f'<strong>{len(catalogo[c])} parcheggi</strong> in tempo reale. Le statistiche (ore di punta, '
+                           f'giorni migliori) compariranno qui quando lo storico avrà almeno {MIN_GIORNI} giorni e '
+                           f'{MIN_RILEVAZIONI} rilevazioni per parcheggio. Intanto: '
+                           f'<a href="/{CITTA[c]["slug"]}/">posti liberi adesso a {c}</a>.</p>')
+            continue
         if not lista:
             if c in FONTI_FERME:
                 sezioni.append(f'<h2 id="{CITTA[c]["slug"]}">{c}</h2><p class="avviso">La fonte ufficiale '
