@@ -16,7 +16,9 @@ import os
 
 from motore_db import TursoDB
 
-ELIMINA_PARCHEGGI = [("Firenze", "Stazione Binario 16")]  # capienza 600 inventata
+# Pulizia già eseguita il 02/12/2026 (Stazione Binario 16 salvato con capienza 600 inventata).
+# Dal 12/2026 Firenze arriva dal nuovo open data con la capienza ufficiale (Binario 16: 41 posti): lista vuota.
+ELIMINA_PARCHEGGI = []
 MIN_RIGHE_FERME = 50   # sotto questa soglia una serie costante non è considerata "fonte ferma"
 
 

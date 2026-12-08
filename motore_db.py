@@ -297,62 +297,120 @@ def aggiorna_torino(db: TursoDB, now: str) -> int:
 # ─────────────────────────────────────────────
 # FIRENZE
 # ─────────────────────────────────────────────
-# Capacità note (l'API di Firenze non fornisce i totali). Match parziale sul nome.
-# Se un parcheggio non è in elenco NON inventiamo la capacità: lo saltiamo,
-# altrimenti l'occupazione risulterebbe falsamente 0%.
+# Fonte principale (dal 12/2026): dataset open data del Comune "Dati in tempo reale sui posti liberi
+# nei parcheggi di Firenze - posti liberi" (GeoJSON, dati Firenze Parcheggi, licenza CC-BY 4.0).
+# Contiene posti liberi, capienza (posti_disponibili), indirizzo e ora di aggiornamento (ora italiana).
+# L'indirizzo del file può cambiare: lo si ricava dall'API del portale, con l'ultimo noto come riserva.
+FIRENZE_API = ("https://data.comune.fi.it/datastore/api/package_show"
+               "?id=dati-in-tempo-reale-sui-posti-liberi-nei-parcheggi-di-firenze-posti-liberi")
+FIRENZE_GEOJSON = ("https://data.comune.fi.it/datastore/download.php"
+                   "?id=6301&type=99&format=url&file_format=geojson&file_id=23101")
+FIRENZE_MAX_ORE = 6   # dati più vecchi = fonte ferma: non si salvano
+
+# Fonte storica (ferma dal 01/09/2026), usata solo se la principale non risponde.
+# Non fornisce la capienza: questi valori sono stime e servono solo a questa riserva.
 FIRENZE_CAPACITA = {
     "Parterre": 630, "Palazzo": 480, "Oltrarno": 392, "Fortezza": 650,
     "Santa Maria Novella": 600, "Careggi": 900, "Beccaria": 800, "Alberti": 540,
     "San Lorenzo": 165, "Ambrogio": 398, "Porta al Prato": 490, "Pieraccini": 800,
 }
 
-def aggiorna_firenze(db: TursoDB, now: str) -> int:
+
+def _ora_italiana_a_utc(testo: str) -> Optional[datetime]:
+    """'08-12-2026 15:15' (ora italiana) → datetime UTC senza fuso."""
+    from zoneinfo import ZoneInfo
+    try:
+        locale = datetime.strptime(testo.strip(), "%d-%m-%Y %H:%M").replace(tzinfo=ZoneInfo("Europe/Rome"))
+    except (ValueError, AttributeError):
+        return None
+    return locale.astimezone(timezone.utc).replace(tzinfo=None)
+
+
+def leggi_firenze_opendata() -> Optional[list]:
+    """Legge il GeoJSON aggiornato. Restituisce [(nome, liberi, totali, lat, lon, agg_utc)] o None."""
+    url = FIRENZE_GEOJSON
+    meta = get_with_retry(FIRENZE_API)
+    try:
+        risorse = (meta.get("result") or meta).get("resources") or []
+        url = next((r["url"] for r in risorse if "geojson" in (r.get("format") or "").lower()), url)
+    except (AttributeError, KeyError, TypeError):
+        pass
+    data = get_with_retry(url, {"Accept": "application/geo+json, application/json, */*"})
+    if not data or not isinstance(data, dict):
+        return None
+    out = []
+    for f in data.get("features") or []:
+        pr = f.get("properties") or {}
+        coord = (f.get("geometry") or {}).get("coordinates") or [None, None]
+        out.append((pr.get("nome"), pr.get("posti_liberi"), pr.get("posti_disponibili"),
+                    coord[1], coord[0], _ora_italiana_a_utc(str(pr.get("aggiornamento") or ""))))
+    return out or None
+
+
+def leggi_firenze_storica() -> Optional[list]:
     data = None
     for url in ["https://datastore.comune.fi.it/od/ParkFreeSpot.json",
                 "http://datastore.comune.fi.it/od/ParkFreeSpot.json"]:
         data = get_with_retry(url, {"Accept": "application/json, */*"})
         if data: break
     if not data:
-        log.error("✗ Firenze: nessun dato"); return 0
-
-    raw_list = data if isinstance(data, list) else data.get("features", [])
-    records, infos = [], []
-
-    # La fonte di Firenze a volte si blocca e ripete sempre gli stessi valori (UpdateDate fermo):
-    # in quel caso non salviamo nulla, altrimenti lo storico si riempie di dati falsi.
-    date_agg = []
-    for feat in raw_list:
-        props = feat.get("properties", feat) if isinstance(feat, dict) else {}
-        try:
-            date_agg.append(datetime.fromisoformat(str(props.get("UpdateDate"))[:19]))
-        except ValueError:
-            pass
-    if date_agg:
-        eta_ore = (datetime.now(timezone.utc).replace(tzinfo=None) - max(date_agg)).total_seconds() / 3600
-        if eta_ore > 6:
-            log.error("✗ Firenze: fonte ferma dal %s (%.0f ore fa), nessun dato salvato", max(date_agg), eta_ore)
-            return 0
-    for feat in raw_list:
-        try:
-            props  = feat.get("properties", feat) if isinstance(feat, dict) else {}
-            nome   = props.get("Name") or props.get("name")
-            liberi = props.get("FreeSpot") or props.get("free_spot")
-            if not nome or liberi is None: continue
-            totali = next((c for k, c in FIRENZE_CAPACITA.items() if k.lower() in nome.lower()), None)
-            if totali is None:
-                log.info("  · Firenze › %s: capacità sconosciuta, saltato", nome)
-                continue
-            v = valida("Firenze", nome, liberi, totali)
-            if v:
-                records.append(("Firenze", nome, v[0], v[1], now))
-                try:
-                    lat = float(props.get("Latitude") or props.get("latitude"))
-                    lon = float(props.get("Longitude") or props.get("longitude"))
-                except (TypeError, ValueError):
-                    lat = lon = None
-                infos.append(("Firenze", nome, lat, lon, v[1], now))
-        except (AttributeError, KeyError, ValueError):
+        return None
+    out = []
+    for feat in (data if isinstance(data, list) else data.get("features", [])):
+        pr = feat.get("properties", feat) if isinstance(feat, dict) else {}
+        nome = pr.get("Name") or pr.get("name")
+        if not nome:
             continue
+        try:
+            agg = datetime.fromisoformat(str(pr.get("UpdateDate"))[:19])
+        except ValueError:
+            agg = None
+        tot = next((c for k, c in FIRENZE_CAPACITA.items() if k.lower() in nome.lower()), None)
+        out.append((nome, pr.get("FreeSpot"), tot, pr.get("Latitude"), pr.get("Longitude"), agg))
+    return out or None
+
+
+def _fresca(righe: list) -> bool:
+    date = [r[5] for r in righe if r[5]]
+    if not date:
+        return False
+    eta = (datetime.now(timezone.utc).replace(tzinfo=None) - max(date)).total_seconds() / 3600
+    if eta > FIRENZE_MAX_ORE:
+        log.warning("  · Firenze: dati fermi dal %s UTC (%.0f ore fa)", max(date), eta)
+        return False
+    return True
+
+
+def aggiorna_firenze(db: TursoDB, now: str) -> int:
+    righe, fonte = leggi_firenze_opendata(), "open data posti liberi"
+    if not righe or not _fresca(righe):
+        righe, fonte = leggi_firenze_storica(), "ParkFreeSpot (riserva)"
+    if not righe:
+        log.error("✗ Firenze: nessun dato"); return 0
+    # La fonte a volte si blocca e ripete sempre gli stessi valori: se è ferma non salviamo nulla,
+    # altrimenti lo storico si riempie di dati falsi.
+    if not _fresca(righe):
+        log.error("✗ Firenze: tutte le fonti sono ferme, nessun dato salvato"); return 0
+
+    records, infos = [], []
+    for nome, liberi, totali, lat, lon, _agg in righe:
+        if not nome or liberi is None:
+            continue
+        if not totali:
+            log.info("  · Firenze › %s: capienza sconosciuta, saltato", nome)
+            continue
+        v = valida("Firenze", nome, liberi, totali)   # es. liberi > capienza: dato scartato, non corretto
+        if v:
+            records.append(("Firenze", nome, v[0], v[1], now))
+        # L'anagrafica (posizione e capienza ufficiale) si aggiorna anche se la lettura è anomala
+        try:
+            lat, lon = float(lat), float(lon)
+        except (TypeError, ValueError):
+            lat = lon = None
+        if fonte.startswith("open data"):
+            infos.append(("Firenze", nome, lat, lon, int(totali), now))
+    raw_list = righe
+    log.info("  · Firenze: fonte %s", fonte)
 
     n = salva_batch(db, records)
     salva_info(db, infos)
