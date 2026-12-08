@@ -1,0 +1,96 @@
+{
+ "Firenze": {
+  "Alberti": {
+   "disabili": "7",
+   "indirizzo": "Piazza Alberti, 46 50136 Firenze",
+   "orario": "24/24h",
+   "posti": 313,
+   "tariffe": "Tariffe auto\nTariffa oraria ordinaria\nDalle ore 8.00 alle ore 20.00\n - Dalle ore 8.00 alle ore 20.00 ogni ora non frazionabile: € 2,00\nDalle ore 20:00 alle ore 8:00\n - Dalle ore 20:00 alle ore 8:00 tariffa notturna a forfait: € 1,00\nTariffa giornaliera\n - Tariffa giornaliera: € 15,00\n\nAbbonamenti auto\n - Abbonamento mensile 24h ordinario (*): € 90\n - Abbonamento mensile 24h riservato ai soli residenti (€ 80,00) promozionale (*): € 70\n - Abbonamento annuale 24h ordinario Promo 11+1 (*): € 990\n - Abbonamento annuale 24h riservato residenti Promo 11+1 (*): € 770\n - Abbonamento mensile diurno valido esclusivamente nella fascia oraria dalle ore 8.00 alle ore 20.00 dal lunedì al sabato, eccetto domeniche e festivi (*): € 75\n - Abbonamento mensile notturno valido esclusivamente nella fascia oraria dalle ore 20.00 alle ore 08.00 tutti i giorni della settimana (*) (**): € 70\n - Tessera a scalare dal valore € 120 al costo di (*): € 100\n\nAbbonamento Moto/scooter\nAbbonamenti mensili moto\n - Abbonamento mensile 24h ordinario (*) (***): € 50"
+  },
+  "Beccaria": {
+   "disabili": "5",
+   "indirizzo": "Viale Amendola, 7 50121 Firenze",
+   "orario": "24/24h",
+   "posti": 202,
+   "tariffe": "Tariffe auto\n - Ogni ora non frazionabile: € 2,00\n\nAbbonamenti auto\n - Abbonamento mensile 24h ordinario (*): € 180\n - Abbonamento mensile 24h riservato ai soli residenti (*): € 160\n - Abbonamento annuale 24h ordinario Promo 11+1 (*): € 1.980\n - Abbonamento annuale 24h riservato residenti Promo 11+1 (*): € 1.760\n - Abbonamento mensile diurno valido esclusivamente nella fascia oraria dalle ore 8.00 alle ore 20.00 dal lunedì al sabato, eccetto domeniche e festivi (*): € 100\n - Abbonamento mensile notturno valido esclusivamente nella fascia oraria dalle ore 20.00 alle ore 08.00 tutti i giorni della settimana (*) (**): € 70\n - Tessera a scalare dal valore € 120 al costo di (*): € 100\n\nAbbonamento Moto/scooter\nAbbonamenti mensili\n - Abbonamento mensile 24h (*) (***): € 50"
+  },
+  "Careggi CTO": {
+   "disabili": "17",
+   "indirizzo": "Viale Gaetano Pieraccini, 4 50139 Firenze",
+   "orario": "24/24h",
+   "posti": 508,
+   "tariffe": "Tariffa oraria ordinaria\n\n - Dalle ore 00:00 alle ore 12:30 ogni 30 minuti o frazione: € 0,50\n\n - Dalle ore 12:30 alle ore 14:30 ogni ora non frazionabile: € 0,50\nDalle ore 14:30 alle ore 18:30\n - Dalle ore 14:30 alle ore 18:30 ogni ora non frazionabile: € 0,50\nDalle ore 18:30 alle ore 20:30\n - Dalle ore 18:30 alle ore 20:30 ogni ora non frazionabile: € 0,50\nDalle ore 20:30 alle ore 00:00\n - Dalle ore 20:30 alle ore 00:00 ogni 30 minuti non frazionabile: € 0,50\nLimite massimo di spesa giornaliero\n - Limite massimo di spesa giornaliero per soste superiori alle 4 ore: € 4,00\n\nAbbonamenti\n - Abbonamento settimanale 24h (*) (**): € 28\n - Abbonamento mensile notturno valido esclusivamente nella fascia oraria dalle ore 20.00 alle ore 08.00 tutti i giorni della settimana (*) (***): € 70"
+  },
+  "Oltrarno – Calza": {
+   "disabili": "5",
+   "indirizzo": "Piazza della Calza 50125 Firenze",
+   "orario": "24/24h",
+   "posti": 218,
+   "tariffe": "Tariffe auto\n - La prima ora non frazionabile: € 3,00\n - La seconda ora e tutte le ore successive frazionabili alla 1/2 ora: € 3,00\n\nAbbonamenti\n - Abbonamento mensile 24h ordinario (*): € 210,00\n - Abbonamento mensile 24h riservato ai soli residenti (*): € 150,00\n - Abbonamento annuale 24h ordinario Promo 11+1 (*): € 2.310,00\n - Abbonamento annuale 24h riservato residenti Promo 11+1 (*): € 1.650,00\n - Abbonamento mensile diurno valido esclusivamente nella fascia oraria dalle ore 8.00 alle ore 20.00 dal lunedì al sabato, eccetto domeniche e festivi (*): € 95,00\n - Abbonamento mensile notturno valido esclusivamente nella fascia oraria dalle ore 20.00 alle ore 08.00 tutti i giorni della settimana (*) (**): € 70,00\n - Tessera a scalare dal valore € 120 al costo di (*): € 100,00"
+  },
+  "Palazzo di Giustizia – Novoli": {
+   "disabili": "6",
+   "indirizzo": "Via Virgilio 4 50127 Firenze",
+   "orario": "24/24h",
+   "posti": 242,
+   "tariffe": "Tariffa oraria\n - La prima ora non frazionabile: € 1,00\n - La seconda ora e tutte le ore successive frazionabili alla 1/2 ora: € 1,00\n - Tariffa giornaliera: € 15,00\n\nAbbonamenti\n - Abbonamento mensile 24h ordinario (€ 90,00) promozionale*: € 80\n - Abbonamento mensile 24h riservato ai soli residenti (€ 70,00) promozionale*: € 60\n - Abbonamento mensile diurno valido esclusivamente nella fascia oraria dalle ore 8.00 alle ore 20.00 dal lunedì al sabato, eccetto domeniche e festivi (*): € 70\n - Abbonamento mensile notturno valido esclusivamente nella fascia oraria dalle ore 20.00 alle ore 08.00 tutti i giorni della settimana (*) (**): € 70\n - Tessera a scalare dal valore di € 120 al costo di (*): € 100"
+  },
+  "Parterre": {
+   "disabili": "22 posizionati all’esterno della struttura",
+   "indirizzo": "Via del Ponte Rosso, 4 50129 Firenze",
+   "orario": "24/24h",
+   "posti": 996,
+   "tariffe": "Tariffe auto\nTariffa oraria ordinaria\n - La prima ora non frazionabile: € 2,00\n - La seconda ora e tutte le ore successive frazionabili alla 1/2 ora: € 2,00\nTariffa giornaliera\n - Tariffa giornaliera: € 15,00\n\nAbbonamenti auto\n - Abbonamento mensile 24h ordinario da 180€ in promozione lavori tramvia (*): € 130,00\n - Abbonamento mensile 24h riservato ai soli residenti da 130€ in promozione lavori tramvia (*): € 80,00\n - Abbonamento mensile diurno valido esclusivamente nella fascia oraria dalle ore 8.00 alle ore 20.00 dal lunedì al sabato eccetto domeniche e festivi (*): € 80,00\n - Abbonamento mensile notturno valido esclusivamente nella fascia oraria dalle ore 20.00 alle ore 08.00 tutti i giorni della settimana (*) (**): € 70,00\n - Abbonamento mensile notturno riservato residenti di zona per lavori tramvia valido esclusivamente nella fascia oraria dalle ore 19,00 alle ore 09,00 tutti i giorni della settimana (*): € 30,00\n - Tessera a scalare dal valore € 120 al costo di (*): € 100,00\n\nAbbonamento Moto/scooter\nAbbonamenti mensili\n - Abbonamento mensile 24h (*) (***): € 50,00"
+  },
+  "Pieraccini Meyer": {
+   "disabili": "16",
+   "indirizzo": "Viale Gaetano Pieraccini, 24 50139 Firenze",
+   "orario": "24/24h",
+   "posti": 872,
+   "tariffe": "Tariffa oraria ordinaria\nDalle ore 00:00 alle ore 12:30\n - Dalle ore 00:00 alle ore 12:30 ogni 30 minuti o frazione: € 0,50\nDalle ore 12:30 alle ore 14:30\n - Dalle ore 12:30 alle ore 14:30 ogni ora non frazionabile: € 0,50\nDalle ore 14:30 alle ore 18:30\n - Dalle ore 14:30 alle ore 18:30 ogni 30 minuti non frazionabile: € 0,50\nDalle ore 18:30 alle ore 20:30\n - Dalle ore 18:30 alle ore 20:30 ogni ora non frazionabile: € 0,50\nDalle ore 20:30 alle ore 00:00\n - Dalle ore 20:30 alle ore 00:00 ogni 30 minuti non frazionabile: € 0,50\nLimite massimo di spesa giornaliero\n - Limite massimo di spesa giornaliero per soste superiori alle 4 ore: € 4,00\n\nAbbonamenti\n - Abbonamento settimanale 24h (*) (**): € 28\n - Abbonamento mensile notturno valido esclusivamente nella fascia oraria dalle ore 20.00 alle ore 08.00 tutti i giorni della settimana (*) (***): € 70"
+  },
+  "Porta al Prato - Leopolda": {
+   "disabili": "8 non sono posizionati all’interno della struttura",
+   "indirizzo": "Via Gabbuggiani, 2/4 50126 Firenze - nei pressi del Teatro del Maggio Musicale Fiorentino",
+   "orario": "24/24h",
+   "posti": 371,
+   "tariffe": "Tariffa oraria\n - La prima ora non frazionabile: € 2,00\n - La seconda ora e tutte le ore successive frazionabili alla 1/2 ora: € 2,00\n - Tariffa giornaliera: € 20,00\n\nAbbonamenti mensili\n - Abbonamento mensile 24h ordinario (*): € 105\n - Abbonamento mensile 24h riservato ai soli residenti (*): € 80\n - Abbonamento annuale 24h ordinario Promo 11+1 (*): € 1155\n - Abbonamento annuale 24h riservato residenti Promo 11+1 (*): € 880\n - Abbonamento mensile notturno valido esclusivamente nella fascia oraria dalle ore 20.00 alle ore 08.00 tutti i giorni della settimana (*) (**): € 70\n - Tessera a scalare dal valore € 120 al costo di (*): € 100"
+  },
+  "San Lorenzo - Mercato Centrale": {
+   "disabili": "4",
+   "indirizzo": "Piazza del Mercato Centrale, 1 50121 Firenze",
+   "orario": "24/24h",
+   "posti": 175,
+   "tariffe": "Tariffe auto\nTariffa oraria ordinaria giorni feriali (lun - sab) \nDalle ore 07:00 alle ore 14:00\n - Dal Lun al Sab dalle ore 07:00 alle ore 14:00 la prima ora o frazione: € 2,80\n - Dal Lun al Sab dalle ore 07:00 alle ore 14:00 la seconda ora o frazione: € 4,00\n - Dal Lun al Sab dalle ore 07:00 alle ore 14:00 dalla terza ora o frazione successiva: € 8,00\ndalle ore 14:00 alle ore 07:00\n - Dal Lun al Sab dalle ore 14:00 alle ore 7:00 ogni ora o frazione: € 2,00\n\nTariffa oraria speciale operatori mercato centrale giorni feriali (lun – sab) Fruibile esclusivamente tramite speciale contromarca rilasciata dagli operatori del mercato.\n - Dal Lun al Sab dalle ore 07:00 alle ore 14:00 le prime due ore o frazione: € 1,50\n - Dal Lun al Sab dalle ore 07:00 alle ore 14:00 la terza ora o frazione: € 3,00\n - Dal Lun al Sab dalle ore 07:00 alle ore 14:00 dalla quarta ora o frazione successiva: € 8,00\n - Dal Lun al Sab dalle ore 14:00 alle ore 7:00 ogni ora o frazione: € 2,00\n - Domenica e festivi ogni ora o frazione: € 2,00\n\nAbbonamenti auto\n - Abbonamento mensile 24h ordinario (*): € 300*\n - Abbonamento mensile notturno valido esclusivamente nella fascia oraria dalle ore 20.00 alle ore 8.00 tutti i giorni della settimana (*): € 120*\n - Tessera a scalare dal valore € 120 al costo di (*): € 100\n\nAbbonamento Moto/scooter\nAbbonamenti mensili\n - Abbonamento mensile 24h ordinario (*) (**): € 50"
+  },
+  "Sant’Ambrogio": {
+   "disabili": "8 posizionati all’esterno della struttura",
+   "indirizzo": "Piazza Annigoni, 9 50122 Firenze",
+   "orario": "24/24h",
+   "posti": 379,
+   "tariffe": "Tariffe Auto\nTariffa oraria giorni feriali dal lunedì al sabato\nDalle ore 07:00 alle ore 14:00\n - Dalle ore 07:00 alle ore 14:00 la prima ora o frazione, non frazionabile: € 2,00\n - Dalle ore 07:00 alle ore 14:00 la seconda ora frazionabile alla 1/2 ora: € 3,00\n - Dalle ore 07:00 alle ore 14:00 la terza ora e successive frazionabili alla 1/2 ora: € 3,00\nDalle ore 14:00 alle ore 07:00\n - Dalle ore 14:00 alle ore 7:00 ogni ora frazionabile alla 1/2 ora: € 3,00\nDomeniche e festivi\n - Domeniche e festivi ogni ora frazionabile alla 1/2 ora: € 3,00\n\nTariffa oraria speciale operatori mercato centrale giorni feriali (lun – sab) Fruibile esclusivamente tramite speciale contromarca rilasciata dagli operatori del mercato.\n - Dal Lun al Sab dalle ore 07:00 alle ore 14:00 la prima ora o frazione: € 1,00\n - Dal Lun al Sab dalle ore 07:00 alle ore 14:00 la seconda ora frazionabile alla 1/2 ora: €2,00\n - Dal Lun al Sab dalle ore 07:00 alle ore 14:00 dalla terza ora frazionabile alla 1/2 ora: €3,00\n - Dal Lun al Sab Dalle ore 14:00 alle ore 7:00 ogni ora frazionabile alla 1/2 ora: €3,00\n - Domeniche e festivi ogni ora frazionabile alla 1/2 ora: €3,00\n\nAbbonamenti Mensili\n - Abbonamento mensile 24h ordinario: € 200\n - Abbonamento mensile 24h riservato ai soli residenti (*): € 175\n - Abbonamento annuale 24h ordin. Promo 11+1 (*): € 2.200\n - Abbonamento annuale 24h riserv. residenti Promo 11+1 (*): € 1.925\n - Abbonamento mensile diurno valido esclusivamente nella fascia oraria dalle ore 8,00 alle ore 20,00 dal lunedì al sabato, eccetto domeniche e festivi (*): € 150\n - Abbonamento mensile notturno valido esclusivamente nella fascia oraria dalle ore 20,00 alle ore 08,00 tutti i giorni della settimana (*): € 90\n - Tessera a scalare dal valore € 120 al costo di (*): € 100"
+  },
+  "Stazione Binario 16": {
+   "disabili": "2",
+   "indirizzo": "Piazzale Montelungo, 2 50129 Firenze",
+   "orario": "24/24h",
+   "posti": 41,
+   "tariffe": "Tariffa oraria\n - Ogni ora non frazionabile: € 2,00\n\nAbbonamenti\n -  Tessera a scalare dal valore € 120 al costo di (*): € 100\n - Abbonamento mensile notturno valido esclusivamente nella fascia oraria dalle ore 20.00 alle ore 08.00 tutti i giorni della settimana (*) (**): € 70"
+  },
+  "Stazione Fortezza Fiera": {
+   "disabili": "11",
+   "indirizzo": "Fortezza da Basso, Piazzale Caduti nei Lager 50129 Firenze",
+   "orario": "24/24h",
+   "posti": 521,
+   "tariffe": "Tariffa auto\nTariffa oraria ordinaria\n - Ogni ora non frazionabile: € 2,00\n - Tariffa giornaliera: € 20,00\n\nAbbonamenti\n - Abbonamento mensile 24h ordinario(€ 90,00) Promozionale (*): € 80,00\n - Abbonamento mensile 24h riservato ai soli residenti (€70,00) Promozionale (*): € 60,00\n - Abbonamento mensile h24 riservato ai soli residenti della ZTL settore A e B: € 30,00\n - Abbonamento annuale 24h ordinario (*): € 960,00\n - Abbonamento annuale 24h riservato residenti (*): € 720,00\n - Abbonamento mensile notturno valido esclusivamente nella fascia oraria dalle ore 20.00 alle ore 08.00 tutti i giorni della settimana (*) (**): € 70,00\n - Tessera a scalare dal valore € 120 al costo di (*): € 100,00"
+  },
+  "Stazione Santa Maria Novella": {
+   "disabili": "17",
+   "indirizzo": "Piazza della Stazione, 13 50123 Firenze",
+   "orario": "24/24h",
+   "posti": 880,
+   "tariffe": "Tariffa auto\nTariffa oraria in vigore\n - Prima ora non frazionabile: € 4,00\n - Seconda ora e tutte le ore successive frazionabili alla 1/2 ora: € 4,00\n\nTariffa moto/scooter\nTariffa giornaliera\n - Tariffa giornaliera - Dalle ore 8.00 alle ore 20.00 dal lunedì al sabato a forfait: € 1,00\nTariffa notturna \n - Tariffa notturna - Ogni ora o frazione successiva di ora dalle 20.00 alle 8.00 dal lunedì al sabato.: € 0,50\nTariffa domenica\n - Tariffa domenica - Ogni ora o frazione successiva di ora dalle ore 00.00 alle ore 24.00.: € 0,50\n\nAbbonamenti auto\n - Abbonamento mensile notturno valido esclusivamente nella fascia oraria dalle ore 20.00 alle ore 08.00 tutti i giorni della settimana (*) (**): € 70\n - Abbonamento mensile h24 (***): € 200\n\nAbbonamento moto/scooter\nAbbonamento mensile\n - Abbonamento mensile 24h ordinario*: € 35"
+  }
+ },
+ "fonte": "Comune di Firenze — Open Data (dati Firenze Parcheggi, CC-BY 4.0)"
+}

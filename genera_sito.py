@@ -602,13 +602,96 @@ def vicini_di(p, fratelli, n=6):
     return altri[:n]
 
 
+# ─── Dettagli ufficiali dei parcheggi (indirizzo, orari, tariffe) ─────────────
+# Firenze: dataset "posti liberi" del Comune (dati Firenze Parcheggi, CC-BY 4.0). Si scarica a ogni
+# generazione; se non risponde si usa l'ultima copia salvata in data/dettagli_parcheggi.json.
+FIRENZE_DETTAGLI_API = ("https://data.comune.fi.it/datastore/api/package_show"
+                        "?id=dati-in-tempo-reale-sui-posti-liberi-nei-parcheggi-di-firenze-posti-liberi")
+FIRENZE_DETTAGLI_GEOJSON = ("https://data.comune.fi.it/datastore/download.php"
+                            "?id=6301&type=99&format=url&file_format=geojson&file_id=23101")
+DETTAGLI = {}   # (citta, nome) -> dict
+
+
+def _scarica_json(url):
+    import urllib.request
+    req = urllib.request.Request(url, headers={"User-Agent": "ParkPulseBot/2.0 (+https://parkpulse.it)"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def carica_dettagli(out):
+    """Riempie DETTAGLI e aggiorna la copia locale. Non blocca mai la generazione del sito."""
+    copia = os.path.join(out, "data", "dettagli_parcheggi.json")
+    dati = None
+    try:
+        url = FIRENZE_DETTAGLI_GEOJSON
+        try:
+            meta = _scarica_json(FIRENZE_DETTAGLI_API)
+            url = next((r["url"] for r in (meta.get("result") or meta).get("resources") or []
+                        if "geojson" in (r.get("format") or "").lower()), url)
+        except Exception:  # noqa: BLE001
+            pass
+        geo = _scarica_json(url)
+        dati = {"fonte": "Comune di Firenze — Open Data (dati Firenze Parcheggi, CC-BY 4.0)", "Firenze": {}}
+        for f in geo.get("features") or []:
+            pr = f.get("properties") or {}
+            if pr.get("nome"):
+                dati["Firenze"][pr["nome"]] = {
+                    "indirizzo": (pr.get("indirizzo") or "").strip(),
+                    "orario": (pr.get("orario_apertura") or "").strip(),
+                    "tariffe": (pr.get("tariffe") or "").strip(),
+                    "disabili": str(pr.get("posti_riservati_disabili") or "").strip(),
+                    "posti": pr.get("posti_disponibili"),
+                }
+        if dati["Firenze"]:
+            os.makedirs(os.path.dirname(copia), exist_ok=True)
+            with open(copia, "w", encoding="utf-8") as fh:
+                json.dump(dati, fh, ensure_ascii=False, indent=1, sort_keys=True)
+    except Exception as ex:  # noqa: BLE001
+        print(f"Dettagli Firenze non scaricati ({ex.__class__.__name__}): uso la copia locale")
+        dati = None
+    if dati is None and os.path.exists(copia):
+        with open(copia, encoding="utf-8") as fh:
+            dati = json.load(fh)
+    for citta, voci in (dati or {}).items():
+        if isinstance(voci, dict) and citta in CITTA:
+            for nome, d in voci.items():
+                DETTAGLI[(citta, nome)] = d
+
+
+def sezione_dettagli(c, nome_orig, nome):
+    d = DETTAGLI.get((c, nome_orig))
+    if not d:
+        return "", {}
+    righe = []
+    if d.get("indirizzo"):
+        righe.append(("Indirizzo", e(d["indirizzo"])))
+    if d.get("orario"):
+        righe.append(("Orario", "aperto 24 ore su 24" if d["orario"].replace(" ", "") == "24/24h" else e(d["orario"])))
+    if d.get("disabili") and d["disabili"] not in ("0", "None"):
+        righe.append(("Posti riservati a persone con disabilità", e(d["disabili"])))
+    tariffe = ""
+    if d.get("tariffe"):
+        tariffe = (f'<details class="tariffe"><summary>Tariffe</summary><pre>{e(d["tariffe"])}</pre></details>')
+    html_ = (f'<h2>Informazioni sul parcheggio {e(nome)}</h2><div class="box"><dl class="info">'
+             + "".join(f"<dt>{k}</dt><dd>{v}</dd>" for k, v in righe) + f"</dl>{tariffe}"
+             f'<p class="note">Fonte: {e(CITTA[c]["fonte"])}. Orari e tariffe possono cambiare: verifica sul posto.</p></div>')
+    ld = {}
+    if d.get("indirizzo"):
+        ld["address"] = {"@type": "PostalAddress", "streetAddress": d["indirizzo"], "addressLocality": c, "addressCountry": "IT"}
+    if d.get("orario", "").replace(" ", "") == "24/24h":
+        ld["openingHours"] = "Mo-Su 00:00-23:59"
+    return html_, ld
+
+
 def genera_pagina_parcheggio(p, fratelli, oggi):
     c = p["citta"]
     nome = p["nome_leggibile"]
     url = f"{SITE}/parcheggi/{p['slug']}"
     fer = p["profili"]["feriali"]
     cls, _ = livello(p["media_feriale"])
-    titolo = f"Parcheggio {nome} {c}: posti liberi e orari migliori | ParkPulse"
+    titolo = f"Parcheggio {nome} {c}: posti liberi in tempo reale e orari migliori | ParkPulse"
+    info_html, info_ld = sezione_dettagli(c, p["nome"], nome)
     if fer["picco"] and fer["minimo"]:
         descr = (f"Posti liberi in tempo reale al parcheggio {nome} di {c}. Ora di punta nei feriali "
                  f"{ora(fer['picco'][0])} ({fer['picco'][1]:.0f}%), più libero verso le {ora(fer['minimo'][0])}. "
@@ -642,6 +725,11 @@ def genera_pagina_parcheggio(p, fratelli, oggi):
          if fer["picco"] else "Non ci sono ancora abbastanza dati per indicarlo."),
         (f"Quanti posti ha il parcheggio {nome} di {c}?",
          f"Il parcheggio {nome} ha {num(p['totali'])} posti auto secondo i dati ufficiali."),
+        *([(f"Dove si trova il parcheggio {nome} e quando è aperto?",
+            f"Il parcheggio {nome} si trova in {DETTAGLI[(c, p['nome'])]['indirizzo']}"
+            + (", aperto 24 ore su 24." if DETTAGLI[(c, p['nome'])].get('orario', '').replace(' ', '') == '24/24h'
+               else (f"; orario: {DETTAGLI[(c, p['nome'])]['orario']}." if DETTAGLI[(c, p['nome'])].get('orario') else ".")))]
+          if DETTAGLI.get((c, p["nome"]), {}).get("indirizzo") else []),
         (f"Come vedere quanti posti liberi ci sono adesso al parcheggio {nome}?",
          f"Questa pagina mostra i posti liberi in tempo reale, presi dalle fonti ufficiali. "
          f"Nella pagina Parcheggi {c} di ParkPulse trovi tutti i parcheggi della città ordinati per posti liberi o per distanza."),
@@ -671,6 +759,8 @@ def genera_pagina_parcheggio(p, fratelli, oggi):
 
 {sezione_orari(p)}
 
+{info_html}
+
 <h2>Domande frequenti</h2>
 <div class="faq">{faq_html}</div>
 
@@ -684,7 +774,8 @@ def genera_pagina_parcheggio(p, fratelli, oggi):
          "containedInPlace": {"@type": "City", "name": c},
          "address": {"@type": "PostalAddress", "addressLocality": c, "addressCountry": "IT"},
          **({"geo": {"@type": "GeoCoordinates", "latitude": p["lat"], "longitude": p["lon"]}} if p["lat"] else {}),
-         "amenityFeature": {"@type": "LocationFeatureSpecification", "name": "Posti auto", "value": p["totali"]}},
+         "amenityFeature": {"@type": "LocationFeatureSpecification", "name": "Posti auto", "value": p["totali"]},
+         **info_ld},
         {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": 1, "name": "ParkPulse", "item": SITE + "/"},
             {"@type": "ListItem", "position": 2, "name": f"Parcheggi {c}", "item": f"{SITE}/{CITTA[c]['slug']}/"},
@@ -1327,6 +1418,7 @@ def main():
     oggi = oggi_utc.date()
 
     info = []
+    carica_dettagli(args.out)
     if args.senza_dati:
         parcheggi, catalogo, tot = [], {c: [] for c in CITTA}, {"n": 0, "primo": None}
     else:
