@@ -2,6 +2,8 @@ name: Diagnosi database
 
 # Solo lettura: controlla lo storico su Turso e scrive il risultato nel riepilogo dell'esecuzione.
 on:
+  schedule:
+    - cron: '23 5 1 * *'   # il primo giorno di ogni mese
   workflow_dispatch:
 
 jobs:
@@ -17,4 +19,6 @@ jobs:
         env:
           TURSO_URL: ${{ secrets.TURSO_URL }}
           TURSO_TOKEN: ${{ secrets.TURSO_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_ADMIN_CHAT_ID: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}
         run: python diagnosi_db.py

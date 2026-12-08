@@ -117,3 +117,14 @@ for nome, tab, sql in q("SELECT name, tbl_name, sql FROM sqlite_master WHERE typ
 if os.environ.get("GITHUB_STEP_SUMMARY"):
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
         f.write("\n".join(out) + "\n")
+
+# Riepilogo mensile anche su Telegram (se configurato)
+_tok, _chat = os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_ADMIN_CHAT_ID")
+if _tok and _chat:
+    import requests
+    testo = "\n".join(r for r in out if not r.startswith("|---"))[:3900]
+    try:
+        requests.post(f"https://api.telegram.org/bot{_tok}/sendMessage",
+                      json={"chat_id": _chat, "text": "📊 Diagnosi mensile ParkPulse\n\n" + testo}, timeout=20)
+    except requests.RequestException:
+        pass
