@@ -1,0 +1,31 @@
+name: Controllo raccolta dati
+
+# Ogni mattina controlla che nelle ultime 24 ore la raccolta abbia funzionato (sola lettura).
+# Se qualcosa non va l'esecuzione fallisce: GitHub manda un'email; con i secret TELEGRAM_BOT_TOKEN e
+# TELEGRAM_ADMIN_CHAT_ID arriva anche un messaggio Telegram.
+on:
+  schedule:
+    - cron: '41 6 * * *'   # ~07:41 ora italiana (GitHub può ritardare)
+  workflow_dispatch:
+    inputs:
+      sempre:
+        description: "Manda il messaggio Telegram anche se va tutto bene"
+        type: boolean
+        default: false
+
+jobs:
+  controllo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests
+      - name: Controllo
+        env:
+          TURSO_URL: ${{ secrets.TURSO_URL }}
+          TURSO_TOKEN: ${{ secrets.TURSO_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_ADMIN_CHAT_ID: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}
+        run: python salute_db.py ${{ inputs.sempre && '--sempre' || '' }}
