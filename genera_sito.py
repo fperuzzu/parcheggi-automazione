@@ -455,14 +455,14 @@ GA = ("<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.p
 
 
 def nav(attiva=""):
-    """Barra in alto (logo + dashboard). Su smartphone le città diventano una barra in basso, a portata di pollice."""
+    """Barra in alto (logo + bot Telegram). Su smartphone le città diventano una barra in basso, a portata di pollice."""
     voci = [("/bologna/", "Bologna"), ("/torino/", "Torino"), ("/firenze/", "Firenze"), ("/osservatorio/", "Osservatorio")]
     corrente = ' aria-current="page"'
     links = "".join(f'<a href="{u}"{corrente if attiva == t else ""}>{t}</a>' for u, t in voci)
     return (f'<header class="topnav"><a class="logo" href="/" aria-label="ParkPulse, home">'
             f'<span class="logo-p" aria-hidden="true">P</span>ParkPulse</a>'
             f'<nav class="nav-links" aria-label="Sezioni">{links}</nav>'
-            f'<a class="nav-dash" href="{ANALISI}" data-ev="dashboard_click">Dashboard</a></header>')
+            f'<a class="nav-dash" href="{TELEGRAM}" data-ev="telegram_click" target="_blank" rel="noopener">Bot Telegram</a></header>')
 
 
 def pagina(titolo, descrizione, canonical, corpo, jsonld=(), body_attrs="", attiva="", stretta=False, robots=""):
@@ -508,7 +508,7 @@ def pagina(titolo, descrizione, canonical, corpo, jsonld=(), body_attrs="", atti
   <nav class="foot-links" aria-label="Link utili">
   <a href="/bologna/">Parcheggi Bologna</a><a href="/torino/">Parcheggi Torino</a><a href="/firenze/">Parcheggi Firenze</a>
   <a href="/osservatorio/">Osservatorio</a><a href="/osservatorio/#metodo">Metodologia</a><a href="/osservatorio/#dati">Open data</a>
-  <a href="{ANALISI}" data-ev="dashboard_click">Dashboard e CSV</a><a href="{TELEGRAM}" data-ev="telegram_click">Telegram</a>
+  <a href="{ANALISI}" data-ev="dashboard_click" title="Ospitata su Streamlit: se non è stata usata di recente si avvia in circa 30 secondi">Analisi storica e CSV (avvio ~30 s)</a><a href="{TELEGRAM}" data-ev="telegram_click">Telegram</a>
   <a href="mailto:{EMAIL}">{EMAIL}</a><a href="{DONAZIONE}/3EUR" data-ev="donazione_click">Sostieni il progetto</a></nav>
 </footer>
 <script src="/assets/app.js?v={V_JS}" defer></script>
@@ -966,6 +966,8 @@ non nota non sono inclusi. Eventi, chiusure e guasti dei sensori possono influir
 <a href="https://creativecommons.org/licenses/by/4.0/deed.it">CC BY 4.0</a>:
 <a href="/data/parkpulse-stats.json">parkpulse-stats.json</a> ·
 <a href="/data/parkpulse-orari.csv">parkpulse-orari.csv</a> (occupazione media giorno × ora per parcheggio).</p>
+<p>Per esplorare lo storico con grafici e filtri c'è la <a href="{ANALISI}" data-ev="dashboard_click">dashboard di analisi</a>
+(ospitata su Streamlit: se non è stata usata di recente si avvia in circa 30 secondi).</p>
 <p>Citazione suggerita: <em>“Fonte: Osservatorio ParkPulse (parkpulse.it) su dati open data di Comune di Bologna,
 5T Torino e Comune di Firenze”</em>.</p>
 <p>Giornalisti, ricercatori, aziende e amministrazioni: per serie storiche complete, analisi su misura o accesso API
@@ -1475,7 +1477,7 @@ Dati riutilizzabili con licenza CC BY 4.0 da giornalisti e ricercatori.</p>
   <ul id="risultati" class="risultati" hidden></ul>
   <div class="cta-row">
     <button id="btn-vicino-home" class="cta" type="button">Parcheggi vicino a me</button>
-    <a class="cta sec dash" href="{ANALISI}" data-ev="dashboard_click">Apri la dashboard</a>
+    <a class="cta sec dash" href="/osservatorio/">Classifiche e orari migliori</a>
   </div>
   <p id="nota-vicino" class="note" aria-live="polite"></p>
 </section>
