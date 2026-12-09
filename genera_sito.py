@@ -1168,6 +1168,7 @@ dello stesso dato: li abbiamo cancellati per non falsare le medie.</p></div>"""
 {'<div id="sommario" class="sommario"></div>' if sosp else '<div id="sommario" class="sommario">' + ''.join(f'<div class="stat"><div class="v">—</div><div class="l">{x}</div></div>' for x in ('posti liberi', 'occupazione', 'parcheggi')) + '<p class="sommario-nota neutra">Confronto con il solito in caricamento…</p></div>'}
 {avviso_ferma}
 <p id="avviso" class="avviso" hidden></p>
+{link_shopping(c, oggi) if not sosp else ''}
 {pannello}
 {'' if sosp else toolbar}
 <div class="live-grid">
@@ -1216,6 +1217,187 @@ dello stesso dato: li abbiamo cancellati per non falsare le medie.</p></div>"""
     ]
     attrs = f'data-page="citta" data-citta="{c}"' + (' data-sospesa="1"' if sosp else "")
     return pagina(titolo, descr, url, corpo, jsonld, attrs, attiva=c)
+
+
+# ─── Pagine "shopping" per città (/bologna/shopping/): sabato e domenica in centro ─────────
+# Titolo e testo seguono la stagione (Natale, saldi, resto dell'anno); i numeri sono solo medie reali
+# dello storico del sabato e della domenica. Nessuna data di eventi: non la possiamo verificare ogni anno.
+SHOPPING = {}          # citta -> dati calcolati (solo città con dati sufficienti)
+ORE_SHOPPING = range(9, 21)
+POMERIGGIO = range(15, 19)
+
+
+def stagione_shopping(oggi):
+    m, d = oggi.month, oggi.day
+    if (m == 11 and d >= 20) or (m == 12 and d <= 24):
+        return {"chiave": "natale", "cosa": "lo shopping di Natale", "breve": "shopping di Natale",
+                "titolo": "Parcheggi {c} per lo shopping di Natale {anno}: dove trovare posto"}
+    if (m == 12 and d >= 25) or m == 1:
+        return {"chiave": "saldi", "cosa": "i saldi invernali", "breve": "saldi invernali",
+                "titolo": "Parcheggi {c} per i saldi invernali {anno}: dove trovare posto"}
+    if m in (7, 8):
+        return {"chiave": "saldi", "cosa": "i saldi estivi", "breve": "saldi estivi",
+                "titolo": "Parcheggi {c} per i saldi estivi {anno}: dove trovare posto"}
+    return {"chiave": "shopping", "cosa": "lo shopping del weekend", "breve": "shopping nel weekend",
+            "titolo": "Parcheggi {c} per lo shopping nel weekend: quando trovare posto"}
+
+
+def _media_giorno(p, dow, ore):
+    return media_pesata([p["grid"][(dow, h)] for h in ore if (dow, h) in p["grid"]], MIN_N_ORA)
+
+
+def calcola_shopping(c, lista):
+    """Medie reali di sabato e domenica; None se i dati non bastano per una pagina onesta."""
+    righe = []
+    for p in lista:
+        pom = _media_giorno(p, 6, POMERIGGIO)
+        if pom is None:
+            continue
+        ore_sab = {h: p["grid"][(6, h)]["occ"] for h in ORE_SHOPPING
+                   if (6, h) in p["grid"] and p["grid"][(6, h)]["n"] >= MIN_N_ORA}
+        pieno_da = next((h for h in sorted(ore_sab) if ore_sab[h] >= 85), None)
+        picco = max(ore_sab.items(), key=lambda x: x[1]) if ore_sab else None
+        righe.append({"p": p, "pom": pom, "dom": _media_giorno(p, 0, POMERIGGIO), "pieno_da": pieno_da,
+                      "picco": picco, "n_sab": sum(p["grid"][(6, h)]["n"] for h in range(24) if (6, h) in p["grid"])})
+    if len(righe) < 2 or len(righe) < len(lista) / 2:
+        return None
+    righe.sort(key=lambda r: r["pom"])
+    # Profilo cittadino del sabato pesato sulla capienza (solo ore con almeno metà dei parcheggi)
+    prof = [None] * 24
+    for h in ORE_GRIGLIA:
+        v = [(r["p"]["grid"][(6, h)]["occ"], r["p"]["totali"]) for r in righe
+             if (6, h) in r["p"]["grid"] and r["p"]["grid"][(6, h)]["n"] >= MIN_N_ORA]
+        if len(v) >= len(righe) / 2:
+            prof[h] = sum(o * t for o, t in v) / sum(t for _, t in v)
+    def pesata(chiave):
+        v = [(r[chiave], r["p"]["totali"]) for r in righe if r[chiave] is not None]
+        return sum(o * t for o, t in v) / sum(t for _, t in v) if v else None
+    fer = [(media_pesata([r["p"]["grid"][(d, h)] for d in FERIALI for h in POMERIGGIO if (d, h) in r["p"]["grid"]]),
+            r["p"]["totali"]) for r in righe]
+    fer = [(o, t) for o, t in fer if o is not None]
+    return {"righe": righe, "prof": prof, "pom": pesata("pom"), "dom": pesata("dom"),
+            "fer": sum(o * t for o, t in fer) / sum(t for _, t in fer) if fer else None,
+            "n_sab": sum(r["n_sab"] for r in righe)}
+
+
+def link_shopping(c, oggi):
+    if c not in SHOPPING:
+        return ""
+    st = stagione_shopping(oggi)
+    return (f'<p class="avviso shop-link"><strong>{"🎄 " if st["chiave"] == "natale" else ""}'
+            f'{(st["breve"][0].upper() + st["breve"][1:])}:</strong> quali parcheggi di {c} si riempiono prima il sabato e '
+            f'a che ora conviene arrivare. <a href="/{CITTA[c]["slug"]}/shopping/" data-ev="shopping_click">Leggi i dati ›</a></p>')
+
+
+def genera_shopping(c, dati, oggi):
+    slug = CITTA[c]["slug"]
+    url = f"{SITE}/{slug}/shopping/"
+    st = stagione_shopping(oggi)
+    anno = oggi.year if not (oggi.month == 12 and st["chiave"] == "saldi") else oggi.year + 1
+    titolo = st["titolo"].format(c=c, anno=anno) + " | ParkPulse"
+    righe, prof = dati["righe"], dati["prof"]
+    libero, pieno = righe[0], righe[-1]
+    picco_citta = max(((h, prof[h]) for h in ORE_SHOPPING if prof[h] is not None), key=lambda x: x[1], default=None)
+    critiche = [h for h in ORE_SHOPPING if prof[h] is not None and prof[h] >= 80]
+    descr = (f"Dove parcheggiare a {c} per {st['cosa']}: il sabato pomeriggio i parcheggi monitorati sono pieni "
+             f"in media al {dati['pom']:.0f}%. {libero['p']['nome_leggibile']} è di solito il più libero, "
+             f"{pieno['p']['nome_leggibile']} il più pieno. Posti liberi in tempo reale.")
+
+    # Frasi chiave (solo dati reali)
+    punti = []
+    if picco_citta:
+        punti.append(f"Il sabato il momento più difficile è verso le <strong>{ora(picco_citta[0])}</strong>: "
+                     f"in media i parcheggi sono occupati al <strong>{picco_citta[1]:.0f}%</strong>.")
+    if critiche:
+        punti.append(f"Sopra l'80% di occupazione dalle <strong>{ora(critiche[0])}</strong>: "
+                     f"per trovare posto senza girare conviene arrivare prima.")
+    else:
+        punti.append("Anche nelle ore di punta del sabato l'occupazione media resta sotto l'80%: "
+                     "di solito si trova posto, ma non in tutti i parcheggi.")
+    if dati["fer"] is not None:
+        diff = dati["pom"] - dati["fer"]
+        punti.append(f"Il sabato pomeriggio (15–19) i parcheggi sono pieni al {dati['pom']:.0f}%, "
+                     + (f"{diff:.0f} punti in più di un pomeriggio feriale ({dati['fer']:.0f}%)." if diff >= 3
+                        else f"come in un pomeriggio feriale ({dati['fer']:.0f}%)." if diff > -3
+                        else f"meno di un pomeriggio feriale ({dati['fer']:.0f}%)."))
+    if dati["dom"] is not None:
+        punti.append(f"La domenica pomeriggio l'occupazione media è del {dati['dom']:.0f}%"
+                     + (": è il momento più comodo del weekend." if dati["dom"] < dati["pom"] - 5 else "."))
+
+    tab = []
+    for i, r in enumerate(righe, 1):
+        p = r["p"]
+        cls, _ = livello(r["pom"])
+        quando = (f"prima delle {ora(r['pieno_da'])}" if r["pieno_da"] is not None
+                  else "a qualsiasi ora")
+        tab.append(f"<tr><td class='n'>{i}</td><td><a href='/parcheggi/{p['slug']}'>{e(p['nome_leggibile'])}</a></td>"
+                   f"<td class='n opz'>{num(p['totali'])}</td>"
+                   f"<td class='n'><span class='pill {cls}'>{r['pom']:.0f}%</span></td>"
+                   f"<td class='n opz'>{ora(r['picco'][0]) if r['picco'] else '—'}</td>"
+                   f"<td>{quando}</td></tr>")
+    tabella = f"""<div class="rank-wrap"><table class="rank">
+<thead><tr><th>#</th><th>Parcheggio</th><th class="opz">Posti</th><th>Sabato 15–19</th><th class="opz">Più pieno alle</th><th>Quando arrivare</th></tr></thead>
+<tbody>{''.join(tab)}</tbody></table></div>"""
+
+    liberi3 = [r["p"]["nome_leggibile"] for r in righe[:3]]
+    faq = [
+        (f"Dove parcheggiare a {c} per {st['cosa']}?",
+         f"Tra i parcheggi monitorati da ParkPulse, il sabato pomeriggio i più liberi sono di solito "
+         f"{elenco_naturale(liberi3)}. I posti liberi aggiornati ogni 15 minuti sono su {SITE}/{slug}/."),
+        (f"A che ora è più difficile parcheggiare a {c} il sabato?",
+         (f"Verso le {ora(picco_citta[0])}, quando l'occupazione media è del {picco_citta[1]:.0f}%." if picco_citta
+          else "I dati non bastano ancora per indicarlo.")),
+        (f"Qual è il parcheggio che si riempie prima a {c} il sabato?",
+         f"{pieno['p']['nome_leggibile']}: il sabato pomeriggio è occupato in media al {pieno['pom']:.0f}%"
+         + (f" ed è di solito quasi pieno dalle {ora(pieno['pieno_da'])}." if pieno["pieno_da"] is not None else ".")),
+    ]
+    if dati["dom"] is not None:
+        faq.append((f"Conviene andare in centro a {c} la domenica invece del sabato?",
+                    f"Il sabato pomeriggio i parcheggi sono pieni in media al {dati['pom']:.0f}%, "
+                    f"la domenica pomeriggio al {dati['dom']:.0f}%."))
+    faq_html = "".join(f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in faq)
+
+    corpo = f"""
+<div class="crumbs"><a href="/">ParkPulse</a> › <a href="/{slug}/">Parcheggi {c}</a> › {st['breve'][0].upper() + st['breve'][1:]}</div>
+<span class="tag">{st['breve'][0].upper() + st['breve'][1:]} · dati reali</span>
+<h1>Dove parcheggiare a {c} per {st['cosa']}</h1>
+<p class="lead">Quali parcheggi si riempiono prima il sabato, a che ora conviene arrivare e dove di solito resta posto,
+calcolato su {num(dati['n_sab'])} rilevazioni ufficiali fatte di sabato. I posti liberi in questo momento sono qui sotto.</p>
+
+<section class="box">
+  <h2>Posti liberi adesso</h2>
+  <div id="shop-live" class="park-list" data-citta="{c}"><p class="skeleton">Carico i dati in tempo reale…</p></div>
+  <div class="cta-row"><a class="cta" href="/{slug}/">Tutti i parcheggi di {c} sulla mappa</a></div>
+</section>
+
+<h2>Il sabato a {c}, in breve</h2>
+<ul class="punti">{''.join(f'<li>{x}</li>' for x in punti)}</ul>
+{grafico_profilo(prof, f"Sabato: occupazione media dei parcheggi di {c} per ora")}
+
+<h2>I parcheggi dal più libero al più pieno il sabato pomeriggio</h2>
+{tabella}
+<p class="note">Occupazione media il sabato tra le 15 e le 19, ora italiana. «Quando arrivare»: prima dell'ora in cui
+il parcheggio supera di solito l'85% di occupazione. Medie degli ultimi {GIORNI_FINESTRA} giorni dai dati di
+<a href="{CITTA[c]['fonte_url']}" rel="noopener">{e(CITTA[c]['fonte'])}</a>. Un giorno particolare può andare diversamente:
+prima di partire controlla i posti liberi in tempo reale.</p>
+
+<h2>Domande frequenti</h2>
+<div class="faq">{faq_html}</div>
+<p class="altre-citta">Altre città: {' · '.join(f'<a href="/{CITTA[x]["slug"]}/shopping/">{(st["breve"][0].upper() + st["breve"][1:])} a {x}</a>' for x in SHOPPING if x != c) or ' · '.join(f'<a href="/{CITTA[x]["slug"]}/">Parcheggi {x}</a>' for x in CITTA if x != c)}</p>
+{box_sostegno()}
+"""
+    jsonld = [
+        {"@context": "https://schema.org", "@type": "WebPage", "name": titolo, "description": descr, "url": url,
+         "inLanguage": "it", "about": {"@type": "City", "name": c}, "dateModified": oggi.isoformat(),
+         "publisher": {"@id": SITE + "/#org"}, "isBasedOn": CITTA[c]["fonte_url"]},
+        {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "ParkPulse", "item": SITE + "/"},
+            {"@type": "ListItem", "position": 2, "name": f"Parcheggi {c}", "item": f"{SITE}/{slug}/"},
+            {"@type": "ListItem", "position": 3, "name": (st["breve"][0].upper() + st["breve"][1:]), "item": url}]},
+        {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]},
+    ]
+    return pagina(titolo, descr, url, corpo, jsonld, f'data-page="shopping" data-citta="{c}"', attiva=c, stretta=True)
 
 
 def elenco_naturale(voci):
@@ -1448,7 +1630,18 @@ def main():
         if fn not in generate and fn.startswith("parcheggio-"):
             os.remove(os.path.join(dir_p, fn))
 
-    # 2. Home e pagine città
+    # 2. Pagine shopping (prima delle città, che le linkano); quelle senza dati sufficienti vengono rimosse
+    for c in CITTA:
+        d = calcola_shopping(c, per_citta[c]) if not sospesa(c, catalogo[c]) else None
+        f_shop = os.path.join(out, CITTA[c]["slug"], "shopping", "index.html")
+        if d:
+            SHOPPING[c] = d
+        elif os.path.exists(f_shop):
+            os.remove(f_shop)
+    for c, d in SHOPPING.items():
+        scrivi(os.path.join(out, CITTA[c]["slug"], "shopping", "index.html"), genera_shopping(c, d, oggi))
+
+    # 2b. Home e pagine città
     scrivi(os.path.join(out, "index.html"), genera_home(per_citta, catalogo, tot, oggi))
     for c in CITTA:
         scrivi(os.path.join(out, CITTA[c]["slug"], "index.html"), genera_citta(c, per_citta[c], catalogo[c], oggi,
@@ -1515,6 +1708,7 @@ Le statistiche vengono calcolate ogni notte dai dati ufficiali raccolti da ParkP
                                      for c in CITTA]
     if parcheggi or os.path.exists(os.path.join(out, "osservatorio", "index.html")):
         urls.append((f"{SITE}/osservatorio/", "0.8"))
+    urls += [(f"{SITE}/{CITTA[c]['slug']}/shopping/", "0.8") for c in SHOPPING]
     urls += [(f"{SITE}/parcheggi/{p['slug']}", "0.7") for p in parcheggi]
     xml = ['<?xml version="1.0" encoding="UTF-8"?>',
            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']

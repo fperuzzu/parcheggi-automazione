@@ -306,3 +306,8 @@ details.tariffe pre{white-space:pre-wrap;font:inherit;font-size:.95rem;margin:.3
 #invito .cta{margin:0;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center}
 #invito .chiudi{flex:none;width:44px;height:44px;border:0;background:transparent;color:var(--muted);font-size:1.5rem;cursor:pointer;border-radius:10px}
 @media (max-width:720px){#invito{bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 10px)}}
+/* Pagine shopping */
+.punti{padding-left:1.2rem;margin:.4rem 0 1rem}
+.punti li{margin:.35rem 0}
+.shop-link a{font-weight:700;white-space:nowrap}
+#shop-live{margin:.6rem 0}

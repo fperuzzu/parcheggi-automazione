@@ -1,7 +1,7 @@
 // ParkPulse service worker — rende il sito installabile e utilizzabile con rete scarsa.
 // Strategia: sempre rete prima (i dati devono essere freschi), cache solo come riserva.
 // I dati live (/api/live, live.json) non vengono mai messi in cache.
-const CACHE = "parkpulse-v6";
+const CACHE = "parkpulse-v7";
 const SHELL = ["/", "/assets/style.css", "/assets/app.js", "/manifest.json", "/icons/icon-192.png"];
 
 self.addEventListener("install", e => {

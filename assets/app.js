@@ -200,6 +200,24 @@
       '</div><div class="park-side"><div class="free">' + libero + "</div>" + vai + "</div></article>";
   }
 
+  // ─── Pagina shopping: i 5 parcheggi con più posti liberi adesso ─────────────
+  function paginaShopping(citta) {
+    var box = $("#shop-live");
+    if (!box) return;
+    prefCitta = null;
+    Promise.all([caricaLive(), caricaCatalogo()]).then(function (r) {
+      var d = unisci(citta, r[0], r[1]);
+      if (!d.live || !d.lista.length) {
+        box.innerHTML = '<p class="skeleton">I posti liberi non sono disponibili in questo momento: riprova tra qualche minuto.</p>';
+        return;
+      }
+      var l = d.lista.filter(function (p) { return p.liberi != null; })
+        .sort(function (a, b) { return b.liberi - a.liberi; }).slice(0, 5);
+      box.innerHTML = l.map(cardHTML).join("") +
+        '<p class="note">Aggiornato ' + fmtQuando(d.aggiornato) + ". I 5 parcheggi con più posti liberi adesso.</p>";
+    });
+  }
+
   // ─── Invito a tornare: app sulla schermata Home o bot Telegram ─────────────
   // Compare dalla seconda visita, una sola volta per visita; se chiuso non ricompare per 30 giorni.
   var installEvento = null;
@@ -850,6 +868,7 @@
     });
   });
   else if (pagina === "parcheggio") paginaParcheggio(body.getAttribute("data-citta"), body.getAttribute("data-nome"));
+  else if (pagina === "shopping") paginaShopping(body.getAttribute("data-citta"));
 
   invito();
 
