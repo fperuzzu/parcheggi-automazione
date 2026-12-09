@@ -154,6 +154,20 @@
     return '<span class="badge usual">Come di solito</span>';
   }
 
+  // ─── Preferiti (solo su questo dispositivo) ──────────────────────────────
+  var prefCitta = null;
+  function leggiPref(citta) {
+    try { var v = JSON.parse(store.get("pp_pref_" + citta) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+  }
+  function isPref(p) { return !!prefCitta && leggiPref(prefCitta).indexOf(p.titolo) >= 0; }
+  function cambiaPref(citta, titolo) {
+    var l = leggiPref(citta), i = l.indexOf(titolo);
+    if (i >= 0) l.splice(i, 1); else l.push(titolo);
+    store.set("pp_pref_" + citta, JSON.stringify(l));
+    track(i >= 0 ? "preferito_rimosso" : "preferito_aggiunto", { citta: citta, parcheggio: titolo });
+    return i < 0;
+  }
+
   function cardHTML(p) {
     var lv = p.occ != null ? livello(p.occ) : livello(p.tipico);
     var nome = p.slug ? '<a href="/parcheggi/' + esc(p.slug) + '">' + esc(p.titolo) + "</a>" : esc(p.titolo);
@@ -177,10 +191,65 @@
     }
     var vai = (p.lat != null && p.lon != null)
       ? '<a class="go" href="' + linkNaviga(p) + '" target="_blank" rel="noopener" data-ev="naviga_maps">Vai ›</a>' : "";
-    return '<article class="park ' + lv + '"><div class="park-main"><h3>' + nome + "</h3>" +
+    var pref = isPref(p);
+    var stella = prefCitta ? '<button type="button" class="fav" data-fav="' + esc(p.titolo) + '" aria-pressed="' + pref +
+      '" aria-label="' + (pref ? "Togli dai preferiti " : "Aggiungi ai preferiti ") + esc(p.titolo) + '">' + (pref ? "★" : "☆") + "</button>" : "";
+    return '<article class="park ' + lv + (pref ? " pref" : "") + '"><div class="park-main"><div class="park-head"><h3>' + nome + "</h3>" + stella + "</div>" +
       '<div class="park-meta">' + meta.join(" · ") + "</div>" +
       (grafico || '<div class="bar" aria-hidden="true"><span style="width:' + barra + '%"></span></div>') + badge(p) + consiglio +
       '</div><div class="park-side"><div class="free">' + libero + "</div>" + vai + "</div></article>";
+  }
+
+  // ─── Invito a tornare: app sulla schermata Home o bot Telegram ─────────────
+  // Compare dalla seconda visita, una sola volta per visita; se chiuso non ricompare per 30 giorni.
+  var installEvento = null;
+  window.addEventListener("beforeinstallprompt", function (ev) { ev.preventDefault(); installEvento = ev; });
+  window.addEventListener("appinstalled", function () { track("app_installata"); chiudiInvito(); });
+
+  function standalone() {
+    return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+  }
+  function chiudiInvito() { var el = $("#invito"); if (el) el.remove(); }
+
+  function invito() {
+    if (standalone()) {
+      try { if (!sessionStorage.getItem("pp_app")) { sessionStorage.setItem("pp_app", "1"); track("apertura_app"); } } catch (e) { }
+      return;
+    }
+    var nuovaVisita = false;
+    try { nuovaVisita = !sessionStorage.getItem("pp_sessione"); sessionStorage.setItem("pp_sessione", "1"); } catch (e) { return; }
+    var visite = (parseInt(store.get("pp_visite"), 10) || 0) + (nuovaVisita ? 1 : 0);
+    store.set("pp_visite", String(visite));
+    var chiuso = parseInt(store.get("pp_invito_chiuso"), 10) || 0;
+    if (!nuovaVisita || visite < 2 || Date.now() - chiuso < 30 * 864e5) return;
+
+    setTimeout(function () {   // attende l'eventuale evento di installazione del browser
+      var ua = navigator.userAgent || "";
+      var ios = /iPhone|iPad|iPod/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
+      var tipo = installEvento ? "installa" : ios ? "ios" : "telegram";
+      var testo = tipo === "installa" ? "<strong>Metti ParkPulse sulla schermata Home</strong>: i posti liberi a portata di un tocco."
+        : tipo === "ios" ? "<strong>Metti ParkPulse sulla schermata Home</strong>: tocca Condividi e poi «Aggiungi alla schermata Home»."
+        : "<strong>Ricevi i posti liberi su Telegram</strong>: chiedi al bot quando ti serve, senza aprire il sito.";
+      var azione = tipo === "installa" ? '<button type="button" class="cta" data-azione="installa">Installa</button>'
+        : tipo === "telegram" ? '<a class="cta" href="https://t.me/parkpulse_it_bot" target="_blank" rel="noopener" data-ev="telegram_click">Apri il bot</a>' : "";
+      var el = document.createElement("aside");
+      el.id = "invito"; el.setAttribute("role", "region"); el.setAttribute("aria-label", "Suggerimento");
+      el.innerHTML = '<p>' + testo + "</p>" + azione + '<button type="button" class="chiudi" aria-label="Chiudi suggerimento">×</button>';
+      document.body.appendChild(el);
+      track("invito_mostrato", { tipo: tipo });
+      el.addEventListener("click", function (ev) {
+        var t = ev.target;
+        if (t.closest(".chiudi")) {
+          store.set("pp_invito_chiuso", String(Date.now())); track("invito_chiuso", { tipo: tipo }); chiudiInvito();
+        } else if (t.closest("[data-azione=installa]") && installEvento) {
+          installEvento.prompt();
+          installEvento.userChoice.then(function (r) { track("invito_installa", { esito: r.outcome }); }).catch(function () { });
+          installEvento = null; chiudiInvito();
+        } else if (t.closest("a.cta")) {
+          store.set("pp_invito_chiuso", String(Date.now())); chiudiInvito();
+        }
+      });
+    }, 2500);
   }
 
   // ─── Mappa (Leaflet caricato solo quando serve) ────────────────────────
@@ -406,11 +475,20 @@
   // ─── Pagina città ──────────────────────────────────────────────────────
   function paginaCitta(citta, sospesa) {
     store.set("pp_citta", citta);
+    prefCitta = citta;
     var stato = { dati: null, ordine: "liberi", filtro: "", pos: null };
     var mappa = null, livelloMarker = null;
     var elLista = $("#lista"), elStato = $("#stato"), elSommario = $("#sommario"), elAvviso = $("#avviso");
 
     function ordina(l) {
+      var c = ordinaBase(l), pref = leggiPref(citta);
+      if (!pref.length) return c;
+      // I preferiti in cima, nello stesso ordine scelto
+      return c.filter(function (p) { return pref.indexOf(p.titolo) >= 0; })
+        .concat(c.filter(function (p) { return pref.indexOf(p.titolo) < 0; }));
+    }
+
+    function ordinaBase(l) {
       var c = l.slice();
       if (stato.ordine === "vicino" && stato.pos) {
         c.sort(function (a, b) { return (a.dist == null ? 1e9 : a.dist) - (b.dist == null ? 1e9 : b.dist); });
@@ -422,6 +500,13 @@
       }
       return c;
     }
+
+    elLista.addEventListener("click", function (ev) {
+      var b = ev.target.closest && ev.target.closest("button.fav");
+      if (!b) return;
+      cambiaPref(citta, b.getAttribute("data-fav"));
+      render();
+    });
 
     function render() {
       var d = stato.dati;
@@ -765,6 +850,8 @@
     });
   });
   else if (pagina === "parcheggio") paginaParcheggio(body.getAttribute("data-citta"), body.getAttribute("data-nome"));
+
+  invito();
 
   if ("serviceWorker" in navigator && location.protocol === "https:") {
     navigator.serviceWorker.register("/sw.js").catch(function () { });
