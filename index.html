@@ -27,7 +27,7 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "ParkPulse", "url": "https://parkpulse.it/", "inLanguage": "it", "description": "Posti liberi adesso nei 53 parcheggi in struttura di Bologna, Torino e Firenze, dai dati open data ufficiali. Cerca, ordina per distanza e parti. Gratis, senza app.", "publisher": {"@id": "https://parkpulse.it/#org"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "@id": "https://parkpulse.it/#org", "name": "ParkPulse", "url": "https://parkpulse.it/", "logo": "https://parkpulse.it/icons/icon-512.png", "email": "info@parkpulse.it", "description": "Progetto indipendente che pubblica i posti liberi dei parcheggi italiani dai dati open data ufficiali.", "sameAs": ["https://t.me/parkpulse_it_bot"]}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "ParkPulse", "url": "https://parkpulse.it/", "applicationCategory": "TravelApplication", "operatingSystem": "Web", "inLanguage": "it", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}</script>
 </head>
 <body data-page="home">
-<header class="topnav"><a class="logo" href="/" aria-label="ParkPulse, home"><span class="logo-p" aria-hidden="true">P</span>ParkPulse</a><nav class="nav-links" aria-label="Sezioni"><a href="/bologna/">Bologna</a><a href="/torino/">Torino</a><a href="/firenze/">Firenze</a><a href="/osservatorio/">Osservatorio</a></nav><a class="nav-dash" href="https://parcheggi-automazione.streamlit.app" data-ev="dashboard_click">Dashboard</a></header>
+<header class="topnav"><a class="logo" href="/" aria-label="ParkPulse, home"><span class="logo-p" aria-hidden="true">P</span>ParkPulse</a><nav class="nav-links" aria-label="Sezioni"><a href="/bologna/">Bologna</a><a href="/torino/">Torino</a><a href="/firenze/">Firenze</a><a href="/osservatorio/">Osservatorio</a></nav><a class="nav-dash" href="https://t.me/parkpulse_it_bot" data-ev="telegram_click" target="_blank" rel="noopener">Bot Telegram</a></header>
 <main>
 
 <section class="hero">
@@ -46,7 +46,7 @@
   <ul id="risultati" class="risultati" hidden></ul>
   <div class="cta-row">
     <button id="btn-vicino-home" class="cta" type="button">Parcheggi vicino a me</button>
-    <a class="cta sec dash" href="https://parcheggi-automazione.streamlit.app" data-ev="dashboard_click">Apri la dashboard</a>
+    <a class="cta sec dash" href="/osservatorio/">Classifiche e orari migliori</a>
   </div>
   <p id="nota-vicino" class="note" aria-live="polite"></p>
 </section>
@@ -60,7 +60,7 @@
   <p>Ogni rilevazione ufficiale viene salvata: così sappiamo come si riempie ogni parcheggio, ora per ora,
   e possiamo dirti se adesso è più libero o più pieno del solito e quando conviene andare.</p>
   <div class="storia-num">
-    <div><b>23.147</b><span>rilevazioni ufficiali salvate</span></div>
+    <div><b>23.351</b><span>rilevazioni ufficiali salvate</span></div>
     <div><b>89</b><span>giorni di storico, dal 11/09/2026</span></div>
     <div><b>40</b><span>parcheggi con orari tipici calcolati</span></div>
   </div>
@@ -89,7 +89,7 @@
   <nav class="foot-links" aria-label="Link utili">
   <a href="/bologna/">Parcheggi Bologna</a><a href="/torino/">Parcheggi Torino</a><a href="/firenze/">Parcheggi Firenze</a>
   <a href="/osservatorio/">Osservatorio</a><a href="/osservatorio/#metodo">Metodologia</a><a href="/osservatorio/#dati">Open data</a>
-  <a href="https://parcheggi-automazione.streamlit.app" data-ev="dashboard_click">Dashboard e CSV</a><a href="https://t.me/parkpulse_it_bot" data-ev="telegram_click">Telegram</a>
+  <a href="https://parcheggi-automazione.streamlit.app" data-ev="dashboard_click" title="Ospitata su Streamlit: se non è stata usata di recente si avvia in circa 30 secondi">Analisi storica e CSV (avvio ~30 s)</a><a href="https://t.me/parkpulse_it_bot" data-ev="telegram_click">Telegram</a>
   <a href="mailto:info@parkpulse.it">info@parkpulse.it</a><a href="https://paypal.me/parkpulse/3EUR" data-ev="donazione_click">Sostieni il progetto</a></nav>
 </footer>
 <script src="/assets/app.js?v=2863d3d6" defer></script>

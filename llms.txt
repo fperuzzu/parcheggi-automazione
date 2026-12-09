@@ -2,7 +2,7 @@
 
 > Posti liberi in tempo reale e statistiche di occupazione dei parcheggi in struttura italiani, calcolati esclusivamente dai dati open data ufficiali dei Comuni e delle agenzie di mobilità. Progetto indipendente, gratuito, senza pubblicità.
 
-Aggiornato il 2026-12-09. Rilevazioni nello storico: 23147. Orari in ora italiana. Occupazione = 1 − posti liberi / posti totali.
+Aggiornato il 2026-12-09. Rilevazioni nello storico: 23351. Orari in ora italiana. Occupazione = 1 − posti liberi / posti totali.
 
 ## Città
 - [Parcheggi Bologna](https://parkpulse.it/bologna/): 3 parcheggi, 1.352 posti; occupazione media nei feriali 8–21: 56%; fonte Comune di Bologna — Open Data (https://opendata.comune.bologna.it).
