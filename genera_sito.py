@@ -975,7 +975,7 @@ def genera_osservatorio(parcheggi, tot, oggi, catalogo):
 <p>A {c} ParkPulse analizza <strong>{conteggio}</strong> per <strong>{num(posti)} posti</strong>.{nota_conteggio}
 L'indice di saturazione nei giorni feriali è {del_(idx, True)}. {crit_txt}
 Il parcheggio più sotto pressione è <a href="/parcheggi/{top['slug']}">{e(top['nome_leggibile'])}</a>
-({(top['media_feriale'] or 0):.0f}% di occupazione media, pieno nel {top['pct_pieno']:.0f}% delle rilevazioni).</p>
+({(top['media_feriale'] or 0):.0f}% di occupazione media, pieno {al(top['pct_pieno'], prep='nel')} delle rilevazioni).</p>
 <div class="confronto" data-confronto-citta="{c}"><div class="grafico" role="img" aria-label="Occupazione tipica per ora a {c}: feriali e weekend"></div>
 <div class="legenda"><span class="sw s1"></span>Feriali <span class="sw s2"></span>Weekend</div>
 <p class="oggi-testo">{testo_curve}</p></div>
