@@ -184,8 +184,8 @@
     var consiglio = "";
     if (prof) {
       var ora = Math.floor(adesso), ref = p.occ != null ? p.occ : valoreA(prof, adesso);
-      var best = estremiProf(riempi(prof), Math.min(23, ora + 1), 22).min;
-      if (best && ref != null && ora < 21 && best.v <= ref - 15) {
+      var best = estremiProf(riempi(prof), Math.max(8, ora + 1), 20).min;
+      if (best && ref != null && ora < 20 && best.v <= ref - 15) {
         consiglio = '<div class="consiglio">Di solito più libero verso le ' + hh(best.h) + " (" + Math.round(best.v) + "%)</div>";
       }
     }
@@ -393,9 +393,17 @@
       g2.linee.forEach(function (d) { s.push('<path class="g-linea2" d="' + d + '"/>'); });
       // Etichette dirette a fine curva (ore 22), distanziate se troppo vicine
       var y1 = p[22] != null ? Y(p[22]) : null, y2 = p2[22] != null ? Y(p2[22]) : null;
-      if (y1 != null && y2 != null && Math.abs(y1 - y2) < 14) { if (y1 < y2) { y1 -= 7; y2 += 7; } else { y1 += 7; y2 -= 7; } }
-      if (y1 != null) s.push('<text class="g-lab forte" x="' + (X(22) - 4) + '" y="' + (y1 - 6) + '" text-anchor="end">' + esc(o.nome1) + "</text>");
-      if (y2 != null) s.push('<text class="g-lab forte" x="' + (X(22) - 4) + '" y="' + (y2 + 14) + '" text-anchor="end">' + esc(o.nome2) + "</text>");
+      var ly1 = null, ly2 = null;
+      if (y1 != null && y2 != null) {
+        // la curva più in alto ha l'etichetta sopra, l'altra sotto; almeno 16 px tra le due righe
+        var primaSopra = y1 <= y2;
+        var top = Math.max(mt + 2, Math.min(y1, y2) - 6), bot = Math.max(y1, y2) + 14;
+        if (bot - top < 16) bot = top + 16;
+        bot = Math.min(bot, Y(0) - 2); if (bot - top < 16) top = bot - 16;
+        ly1 = primaSopra ? top : bot; ly2 = primaSopra ? bot : top;
+      } else { ly1 = y1 != null ? y1 - 6 : null; ly2 = y2 != null ? y2 - 6 : null; }
+      if (ly1 != null) s.push('<text class="g-lab forte" x="' + (X(22) - 4) + '" y="' + ly1 + '" text-anchor="end">' + esc(o.nome1) + "</text>");
+      if (ly2 != null) s.push('<text class="g-lab forte" x="' + (X(22) - 4) + '" y="' + ly2 + '" text-anchor="end">' + esc(o.nome2) + "</text>");
     }
     // Etichette selettive: punta e momento più libero nella fascia 8–21
     var ex = o.prof2 ? {} : estremiProf(p, 8, 20);
@@ -467,8 +475,9 @@
         fatti.push(["Prossime 2 ore", Math.abs(delta) < 5 ? "stabile" : delta > 0 ? "si riempie" : "si libera",
           "di solito " + Math.round(dopo) + "% alle " + hh(Math.min(23, ora + 2))]);
       }
-      var resto = estremiProf(p, Math.min(23, ora + 1), 22);
-      if (resto.min && tip != null && ora < 22) {
+      // Stessa fascia 8–21 del grafico e delle statistiche, così «momento migliore» e «più libero» coincidono
+      var resto = estremiProf(p, Math.max(8, ora + 1), 20);
+      if (resto.min && tip != null && ora < 20) {
         fatti.push(["Momento migliore oggi", resto.min.v < tip - 3 ? "verso le " + hh(resto.min.h) : "adesso",
           resto.min.v < tip - 3 ? "di solito " + Math.round(resto.min.v) + "% occupato" : "più tardi non migliora"]);
       }

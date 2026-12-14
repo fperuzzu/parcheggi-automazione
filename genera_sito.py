@@ -47,6 +47,7 @@ ORGANIZZAZIONE = {
 GIORNI_FINESTRA = 120      # giorni di storico usati per le statistiche
 MIN_RILEVAZIONI = 40       # sotto questa soglia non pubblichiamo la pagina del parcheggio
 MIN_N_ORA = 2              # rilevazioni minime perché una media oraria sia mostrata
+MIN_N_CRITICO = 6          # rilevazioni minime per cella giorno×ora nel «momento più critico» della città
 MIN_GIORNI = 3
 ATTIVO_ENTRO_GIORNI = 7    # parcheggi senza dati recenti sono considerati dismessi
 ORE_GRIGLIA = list(range(6, 24))
@@ -180,6 +181,17 @@ def e(x):
 
 def num(n):
     return f"{int(n):,}".replace(",", ".")
+
+
+def al(x, strong=False, prep="al"):
+    """Preposizione articolata davanti a una percentuale: «al 47%», «all'85%», «dell'11%»."""
+    r = round(x)
+    v = f"<strong>{r}%</strong>" if strong else f"{r}%"
+    return (prep + "l'" if str(r).startswith("8") or r == 11 else prep + " ") + v
+
+
+def del_(x, strong=False):
+    return al(x, strong, "del")
 
 
 def giorno_art(d):
@@ -684,6 +696,41 @@ def sezione_dettagli(c, nome_orig, nome):
     return html_, ld
 
 
+# Link di prenotazione per città (es. link affiliato a un servizio di parcheggi prenotabili).
+# Vuoto = non mostrato. Basta incollare qui il proprio link e rigenerare il sito.
+PRENOTA = {
+    # "Torino": "https://…",
+    # "Firenze": "https://…",
+    # "Bologna": "https://…",
+}
+SOGLIA_SPESSO_PIENO = 75   # occupazione media feriale (%) oltre cui proponiamo alternative
+
+
+def box_alternative(p, vicini):
+    """Per i parcheggi spesso pieni: alternative vicine più libere ed eventuale prenotazione."""
+    if (p["media_feriale"] or 0) < SOGLIA_SPESSO_PIENO:
+        return ""
+    alt = [(f, km) for f, km in vicini
+           if f["media_feriale"] is not None and f["media_feriale"] <= p["media_feriale"] - 15
+           and (km is None or km <= 1.5)][:3]
+    prenota = PRENOTA.get(p["citta"], "")
+    if not alt and not prenota:
+        return ""
+    voci = "".join(
+        f'<a href="/parcheggi/{f["slug"]}" data-ev="alternativa_click"><span>{e(f["nome_leggibile"])}</span>'
+        f'<span class="{livello(f["media_feriale"])[0]}">{f["media_feriale"]:.0f}%'
+        + (f' · {fmt_km(km)}' if km is not None else '') + '</span></a>'
+        for f, km in alt)
+    btn = (f'<div class="cta-row"><a class="cta" href="{e(prenota)}" rel="sponsored noopener" target="_blank" '
+           f'data-ev="prenota_click">Prenota un posto garantito</a></div>'
+           '<p class="note">Link a un servizio esterno di prenotazione: se prenoti, ParkPulse può ricevere una piccola commissione.</p>'
+           ) if prenota else ""
+    return (f'<section class="box alternative" style="margin-top:.8rem"><h2>Spesso pieno: le alternative</h2>'
+            f'<p>{e(p["nome_leggibile"])} è occupato in media {al(p["media_feriale"])} nei feriali. '
+            f'Se adesso è pieno, questi parcheggi vicini sono di solito più liberi:</p>'
+            + (f'<div class="list">{voci}</div>' if voci else '') + btn + '</section>')
+
+
 def genera_pagina_parcheggio(p, fratelli, oggi):
     c = p["citta"]
     nome = p["nome_leggibile"]
@@ -756,6 +803,7 @@ def genera_pagina_parcheggio(p, fratelli, oggi):
 </div>
 <div class="box" style="margin-top:.8rem">{''.join(f'<p>{x}</p>' for x in frasi_parcheggio(p))}
 <p class="note">Calcolato su {num(p['rilevazioni'])} rilevazioni negli ultimi {p['giorni']} giorni · aggiornato il {oggi.strftime('%d/%m/%Y')}</p></div>
+{box_alternative(p, vicini)}
 
 {sezione_orari(p)}
 
@@ -840,7 +888,7 @@ def pannello_oggi(titolo, soggetto, prof, n_ril, giorni, attrs):
     </div>
   </div>
   <div class="fatti" aria-live="polite"></div>
-  <div class="grafico" role="img" aria-label="Occupazione tipica per ora di {e(soggetto)}"></div>
+  <div class="grafico" role="img" aria-label="Grafico dell'occupazione tipica per ora — {e(soggetto)}"></div>
   <p class="oggi-testo">{frase_giornata(soggetto, prof)}</p>
   <p class="note">Linea: media storica su {num(n_ril)} rilevazioni ufficiali in {giorni} giorni. Punto: ultimo dato.</p>
 </section>"""
@@ -858,8 +906,10 @@ def ora_critica_citta(lista):
     for d in FERIALI + [6, 0]:
         for h in ORE_GIORNO:
             vals = [(p["grid"][(d, h)]["occ"], p["totali"]) for p in lista
-                    if (d, h) in p["grid"] and p["grid"][(d, h)]["n"] >= MIN_N_ORA]
-            if len(vals) < max(1, len(lista) // 2):
+                    if (d, h) in p["grid"] and p["grid"][(d, h)]["n"] >= MIN_N_CRITICO]
+            # Serve la maggior parte dei parcheggi (≥ 2/3): con pochi dati un solo parcheggio
+            # pieno faceva risultare «critica» tutta la città (es. Bologna martedì 15:00 al 95%).
+            if len(vals) < max(1, -(-2 * len(lista) // 3)):
                 continue
             m = sum(o * t for o, t in vals) / sum(t for _, t in vals)
             if best is None or m > best[2]:
@@ -923,7 +973,7 @@ def genera_osservatorio(parcheggi, tot, oggi, catalogo):
         sezioni.append(f"""
 <h2 id="{CITTA[c]['slug']}">{c}</h2>
 <p>A {c} ParkPulse analizza <strong>{conteggio}</strong> per <strong>{num(posti)} posti</strong>.{nota_conteggio}
-L'indice di saturazione nei giorni feriali è del <strong>{idx:.0f}%</strong>. {crit_txt}
+L'indice di saturazione nei giorni feriali è {del_(idx, True)}. {crit_txt}
 Il parcheggio più sotto pressione è <a href="/parcheggi/{top['slug']}">{e(top['nome_leggibile'])}</a>
 ({(top['media_feriale'] or 0):.0f}% di occupazione media, pieno nel {top['pct_pieno']:.0f}% delle rilevazioni).</p>
 <div class="confronto" data-confronto-citta="{c}"><div class="grafico" role="img" aria-label="Occupazione tipica per ora a {c}: feriali e weekend"></div>
@@ -1054,13 +1104,13 @@ def genera_citta(c, stats, catalogo_c, oggi, anagrafica=()):
         righe_num.append(("Parcheggi quasi mai pieni", f"{mai_pieni} su {len(stats)}"))
         frase_we = ""
         if we is not None:
-            frase_we = (f"Nel weekend l'occupazione media {'scende al' if we < idx else 'è del'} "
-                        f"<strong>{we:.0f}%</strong>.")
+            frase_we = (f"Nel weekend l'occupazione media "
+                        f"{'scende ' + al(we, True) if we < idx else 'è ' + del_(we, True)}.")
         tabella = "".join(f"<tr><th scope='row'>{a}</th><td>{b}</td></tr>" for a, b in righe_num)
         seo = f"""
 <h2>Quando è più facile trovare parcheggio a {c}</h2>
 <div class="box">
-<p>Nei giorni feriali, tra le 8 e le 21, i parcheggi in struttura di {c} sono occupati in media al <strong>{idx:.0f}%</strong>.{f' Il momento più difficile è <strong>{giorno_art(crit[0])} verso le {ora(crit[1])}</strong> ({crit[2]:.0f}%).' if crit else ''}
+<p>Nei giorni feriali, tra le 8 e le 21, i parcheggi in struttura di {c} sono occupati in media {al(idx, True)}.{f' Il momento più difficile è <strong>{giorno_art(crit[0])} verso le {ora(crit[1])}</strong> ({crit[2]:.0f}%).' if crit else ''}
 {frase_we}</p>
 <p>I parcheggi più sotto pressione sono {piu_pieni}; quelli dove di solito è più facile trovare posto sono {piu_liberi}.
 Ogni parcheggio ha una pagina con ora di punta, orari consigliati e occupazione per giorno e ora.</p>
@@ -1302,14 +1352,14 @@ def genera_shopping(c, dati, oggi):
     picco_citta = max(((h, prof[h]) for h in ORE_SHOPPING if prof[h] is not None), key=lambda x: x[1], default=None)
     critiche = [h for h in ORE_SHOPPING if prof[h] is not None and prof[h] >= 80]
     descr = (f"Dove parcheggiare a {c} per {st['cosa']}: il sabato pomeriggio i parcheggi monitorati sono pieni "
-             f"in media al {dati['pom']:.0f}%. {libero['p']['nome_leggibile']} è di solito il più libero, "
+             f"in media {al(dati['pom'])}. {libero['p']['nome_leggibile']} è di solito il più libero, "
              f"{pieno['p']['nome_leggibile']} il più pieno. Posti liberi in tempo reale.")
 
     # Frasi chiave (solo dati reali)
     punti = []
     if picco_citta:
         punti.append(f"Il sabato il momento più difficile è verso le <strong>{ora(picco_citta[0])}</strong>: "
-                     f"in media i parcheggi sono occupati al <strong>{picco_citta[1]:.0f}%</strong>.")
+                     f"in media i parcheggi sono occupati {al(picco_citta[1], True)}.")
     if critiche:
         punti.append(f"Sopra l'80% di occupazione dalle <strong>{ora(critiche[0])}</strong>: "
                      f"per trovare posto senza girare conviene arrivare prima.")
@@ -1318,12 +1368,12 @@ def genera_shopping(c, dati, oggi):
                      "di solito si trova posto, ma non in tutti i parcheggi.")
     if dati["fer"] is not None:
         diff = dati["pom"] - dati["fer"]
-        punti.append(f"Il sabato pomeriggio (15–19) i parcheggi sono pieni al {dati['pom']:.0f}%, "
+        punti.append(f"Il sabato pomeriggio (15–19) i parcheggi sono pieni {al(dati['pom'])}, "
                      + (f"{diff:.0f} punti in più di un pomeriggio feriale ({dati['fer']:.0f}%)." if diff >= 3
                         else f"come in un pomeriggio feriale ({dati['fer']:.0f}%)." if diff > -3
                         else f"meno di un pomeriggio feriale ({dati['fer']:.0f}%)."))
     if dati["dom"] is not None:
-        punti.append(f"La domenica pomeriggio l'occupazione media è del {dati['dom']:.0f}%"
+        punti.append(f"La domenica pomeriggio l'occupazione media è {del_(dati['dom'])}"
                      + (": è il momento più comodo del weekend." if dati["dom"] < dati["pom"] - 5 else "."))
 
     tab = []
@@ -1347,16 +1397,16 @@ def genera_shopping(c, dati, oggi):
          f"Tra i parcheggi monitorati da ParkPulse, il sabato pomeriggio i più liberi sono di solito "
          f"{elenco_naturale(liberi3)}. I posti liberi aggiornati ogni 15 minuti sono su {SITE}/{slug}/."),
         (f"A che ora è più difficile parcheggiare a {c} il sabato?",
-         (f"Verso le {ora(picco_citta[0])}, quando l'occupazione media è del {picco_citta[1]:.0f}%." if picco_citta
+         (f"Verso le {ora(picco_citta[0])}, quando l'occupazione media è {del_(picco_citta[1])}." if picco_citta
           else "I dati non bastano ancora per indicarlo.")),
         (f"Qual è il parcheggio che si riempie prima a {c} il sabato?",
-         f"{pieno['p']['nome_leggibile']}: il sabato pomeriggio è occupato in media al {pieno['pom']:.0f}%"
+         f"{pieno['p']['nome_leggibile']}: il sabato pomeriggio è occupato in media {al(pieno['pom'])}"
          + (f" ed è di solito quasi pieno dalle {ora(pieno['pieno_da'])}." if pieno["pieno_da"] is not None else ".")),
     ]
     if dati["dom"] is not None:
         faq.append((f"Conviene andare in centro a {c} la domenica invece del sabato?",
-                    f"Il sabato pomeriggio i parcheggi sono pieni in media al {dati['pom']:.0f}%, "
-                    f"la domenica pomeriggio al {dati['dom']:.0f}%."))
+                    f"Il sabato pomeriggio i parcheggi sono pieni in media {al(dati['pom'])}, "
+                    f"la domenica pomeriggio {al(dati['dom'])}."))
     faq_html = "".join(f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in faq)
 
     corpo = f"""
