@@ -1540,6 +1540,10 @@ def genera_shopping(c, dati, oggi):
                     f"la domenica pomeriggio {al(dati['dom'])}."))
     faq_html = "".join(f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in faq)
 
+    avviso_rapporto = ""
+    if RAPPORTI and c in RAPPORTI[0]["dati"]["citta"]:
+        avviso_rapporto = (f'<p class="avviso">Com\'è andato l\'ultimo weekend: <a href="{RAPPORTI[0]["url"]}#{slug}">'
+                           f'{e(RAPPORTI[0]["titolo"])}</a></p>')
     corpo = f"""
 <div class="crumbs"><a href="/">ParkPulse</a> › <a href="/{slug}/">Parcheggi {c}</a> › {st['breve'][0].upper() + st['breve'][1:]}</div>
 <span class="tag">{st['breve'][0].upper() + st['breve'][1:]} · dati reali</span>
@@ -1557,7 +1561,7 @@ calcolato su {num(dati['n_sab'])} rilevazioni ufficiali fatte di sabato. I posti
 <ul class="punti">{''.join(f'<li>{x}</li>' for x in punti)}</ul>
 {grafico_profilo(prof, f"Sabato: occupazione media dei parcheggi di {c} per ora")}
 
-{(f'<p class="avviso">Com\'è andato l\'ultimo weekend: <a href="{RAPPORTI[0]["url"]}#{slug}">{e(RAPPORTI[0]["titolo"])}</a></p>') if RAPPORTI and c in RAPPORTI[0]["dati"]["citta"] else ''}
+{avviso_rapporto}
 <h2>I parcheggi dal più libero al più pieno il sabato pomeriggio</h2>
 {tabella}
 <p class="note">Occupazione media il sabato tra le 15 e le 19, ora italiana. «Quando arrivare»: prima dell'ora in cui
