@@ -935,6 +935,136 @@ def tabella_classifica(lista):
 <tbody>{''.join(righe)}</tbody></table></div>"""
 
 
+# ─── Rapporti dell'Osservatorio (un weekend a confronto con il solito) ──────────
+# Dati calcolati da strumenti/rapporto_weekend.py e salvati in data/rapporti/AAAA-MM-GG.json (sabato).
+RAPPORTI = []   # [{"url", "titolo", "sabato", "dati"}], dal più recente
+MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre",
+        "ottobre", "novembre", "dicembre"]
+
+
+def _media_ore(prof, ore):
+    v = [prof[str(h)] for h in ore if str(h) in prof]
+    return sum(v) / len(v) if v else None
+
+
+def carica_rapporti(out):
+    cartella = os.path.join(out, "data", "rapporti")
+    if not os.path.isdir(cartella):
+        return
+    for fn in sorted(os.listdir(cartella), reverse=True):
+        if not fn.endswith(".json"):
+            continue
+        with open(os.path.join(cartella, fn), encoding="utf-8") as f:
+            d = json.load(f)
+        sab = datetime.strptime(d["sabato"], "%Y-%m-%d").date()
+        dom = sab + timedelta(days=1)
+        periodo = (f"{sab.day}-{dom.day} {MESI[dom.month - 1]} {dom.year}" if sab.month == dom.month
+                   else f"{sab.day} {MESI[sab.month - 1]} - {dom.day} {MESI[dom.month - 1]} {dom.year}")
+        RAPPORTI.append({"url": f"/osservatorio/weekend-{slugify(periodo)}/", "periodo": periodo,
+                         "titolo": f"Parcheggi nel weekend del {periodo}: quanto erano pieni", "sabato": sab,
+                         "file": f"/data/rapporti/{fn}", "dati": d})
+
+
+def genera_rapporto(r, slugs):
+    d, sab = r["dati"], r["sabato"]
+    gsab, gdom = f"sabato {sab.day} {MESI[sab.month - 1]}", f"Domenica {(sab + timedelta(days=1)).day}"
+    sezioni, sintesi, faq = [], [], []
+    for c, x in d["citta"].items():
+        pom = _media_ore(x["sabato"], range(15, 19))
+        pom_dom = _media_ore(x["domenica"], range(15, 19))
+        norm = _media_ore(x["sabato_normale"], range(15, 19)) if x["sabati_normali_usati"] >= 4 else None
+        fer = _media_ore(x["feriale"], range(15, 19))
+        pk = x["parcheggi_dettaglio"]
+        pieni = sorted([p for p in pk if p["pieno_da"] is not None and p["pieno_da"] <= 18], key=lambda p: p["pieno_da"])
+        liberi = sorted([p for p in pk if p["occ_15_19"] < 85 and p not in pieni], key=lambda p: p["occ_15_19"])[:3]
+
+        def link(p):
+            nome = nome_leggibile(p["nome"])
+            sl = slug_parcheggio(c, p["nome"])
+            return f'<a href="/parcheggi/{sl}">{e(nome)}</a>' if sl in slugs else e(nome)
+
+        confronto = (f", contro il <strong>{norm:.0f}%</strong> di un sabato normale" if norm is not None
+                     else f", contro il <strong>{fer:.0f}%</strong> di un pomeriggio feriale della stessa settimana"
+                     if fer is not None else "")
+        frasi = [f"{gsab[0].upper() + gsab[1:]}, tra le 15 e le 19, i {x['parcheggi']} parcheggi monitorati erano pieni in media al "
+                 f"<strong>{pom:.0f}%</strong>{confronto}."]
+        if x["ore_sopra_90"]:
+            frasi.append(f"Sopra il 90% dalle {ora(x['ore_sopra_90'][0])} alle {ora(x['ore_sopra_90'][-1] + 1)}.")
+        if pieni:
+            frasi.append(f"<strong>{len(pieni)} {'parcheggio pieno' if len(pieni) == 1 else 'parcheggi pieni'}</strong> "
+                         f"(oltre il 95%) già durante il giorno: "
+                         + (elenco_naturale(f"{link(p)} dalle {ora(p['pieno_da'])}" for p in pieni) if len(pieni) <= 7
+                            else ", ".join(f"{link(p)} dalle {ora(p['pieno_da'])}" for p in pieni[:6])
+                            + f" e altri {len(pieni) - 6}") + ".")
+        if liberi:
+            frasi.append("Dove c'era più posto nel pomeriggio: "
+                         + elenco_naturale(f"{link(p)} ({p['occ_15_19']:.0f}%)" for p in liberi) + ".")
+        if pom_dom is not None:
+            frasi.append(f"{gdom}, stessa fascia oraria: {pom_dom:.0f}%.")
+        ore = [10, 12, 14, 16, 18, 20]
+        cols = [("Sab", x["sabato"]), ("Dom", x["domenica"])] + (
+            [("Sabato normale", x["sabato_normale"])] if norm is not None else [("Feriale", x["feriale"])])
+        tab = ("<div class='rank-wrap'><table class='rank'><thead><tr><th>Ora</th>"
+               + "".join(f"<th>{t}</th>" for t, _ in cols) + "</tr></thead><tbody>"
+               + "".join("<tr><td>" + ora(h) + "</td>" + "".join(
+                   f"<td class='n'>{v[str(h)]:.0f}%</td>" if str(h) in v else "<td class='n'>—</td>" for _, v in cols)
+                   + "</tr>" for h in ore) + "</tbody></table></div>")
+        sezioni.append(f'<h2 id="{CITTA[c]["slug"]}">{c}</h2><ul class="punti">'
+                       + "".join(f"<li>{f}</li>" for f in frasi) + f"</ul>{tab}"
+                       + f'<p class="note">Occupazione media pesata sui posti. Fonte: {e(CITTA[c]["fonte"])}. '
+                       f'<a href="/{CITTA[c]["slug"]}/shopping/">Dove parcheggiare a {c} il sabato</a> · '
+                       f'<a href="/{CITTA[c]["slug"]}/">posti liberi adesso</a>.</p>')
+        sintesi.append(f"<div><b>{pom:.0f}%</b><span>{c}, sabato 15–19</span></div>")
+        faq.append((f"Quanto erano pieni i parcheggi di {c} {gsab}?",
+                    re.sub(r"<[^>]+>", "", " ".join(frasi[:3]))))
+    titolo = f"{r['titolo']} | Osservatorio ParkPulse"
+    descr = ("Bologna, Torino e Firenze: occupazione dei parcheggi ora per ora nel weekend del "
+             f"{r['periodo']}, parcheggi pieni e dove c'era posto, a confronto con un weekend normale.")
+    n_norm = max(x["sabati_normali_usati"] for x in d["citta"].values())
+    corpo = f"""
+<div class="crumbs"><a href="/">ParkPulse</a> › <a href="/osservatorio/">Osservatorio</a> › Weekend del {r['periodo']}</div>
+<span class="tag">Rapporto · dati ufficiali</span>
+<h1>{e(r['titolo'])}</h1>
+<p class="lead">Com'è andato il weekend nei parcheggi in struttura di {elenco_naturale(d['citta'])}:
+96 rilevazioni al giorno per città (una ogni 15 minuti), confrontate con i sabati normali.</p>
+<div class="kpis">{''.join(sintesi)}</div>
+{''.join(sezioni)}
+<h2>Metodo e uso dei dati</h2>
+<div class="box">
+<p>Occupazione = posti occupati / posti totali, dai dati open data ufficiali, media per ora (ora italiana) pesata
+sul numero di posti di ogni parcheggio. «Pieno» = oltre il 95% dei posti occupati.
+«Sabato normale» = media dei {n_norm} sabati precedenti al mese del rapporto (fino a 120 giorni prima), quando
+disponibili; prima dell'8 dicembre 2026 le rilevazioni erano meno frequenti, quindi il confronto è indicativo.
+Per Firenze il confronto è con i pomeriggi feriali della stessa settimana (dati ripresi l'8 dicembre).</p>
+<p>Dati del rapporto: <a href="{r['file']}">{r['file'].rsplit('/', 1)[-1]}</a> (CC BY 4.0).
+Citazione suggerita: <em>“Fonte: Osservatorio ParkPulse (parkpulse.it) su dati open data ufficiali”</em>.
+Per giornalisti: <a href="mailto:{EMAIL}?subject=Rapporto%20ParkPulse">{EMAIL}</a>.</p>
+</div>
+{box_sostegno()}
+"""
+    url = SITE + r["url"]
+    jsonld = [
+        {"@context": "https://schema.org", "@type": "Article", "headline": r["titolo"], "description": descr,
+         "url": url, "inLanguage": "it", "datePublished": d["generato"][:10], "dateModified": d["generato"][:10],
+         "author": {"@id": SITE + "/#org"}, "publisher": {"@id": SITE + "/#org"},
+         "about": [{"@type": "City", "name": c} for c in d["citta"]]},
+        {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "ParkPulse", "item": SITE + "/"},
+            {"@type": "ListItem", "position": 2, "name": "Osservatorio", "item": SITE + "/osservatorio/"},
+            {"@type": "ListItem", "position": 3, "name": f"Weekend del {r['periodo']}", "item": url}]},
+        {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]},
+    ]
+    return pagina(titolo, descr, url, corpo, jsonld, 'data-page="rapporto"', attiva="Osservatorio", stretta=True)
+
+
+def sezione_rapporti():
+    if not RAPPORTI:
+        return ""
+    return ('<h2 id="rapporti">Rapporti</h2><ul class="punti">'
+            + "".join(f'<li><a href="{r["url"]}">{e(r["titolo"])}</a></li>' for r in RAPPORTI[:12]) + "</ul>")
+
+
 def genera_osservatorio(parcheggi, tot, oggi, catalogo):
     per_citta = {c: [p for p in parcheggi if p["citta"] == c] for c in CITTA}
     sezioni, riassunto = [], []
@@ -996,6 +1126,7 @@ dalle fonti open data ufficiali, aggiornate ogni giorno.</p>
 <div class="kpis">{''.join(riassunto)}</div>
 <p class="note" style="margin-top:.5rem">Indice di saturazione = occupazione media nei giorni feriali tra le 8 e le 21,
 pesata sul numero di posti di ciascun parcheggio. Ultimi {GIORNI_FINESTRA} giorni.</p>
+{sezione_rapporti()}
 {''.join(sezioni)}
 
 <h2 id="metodo">Metodologia</h2>
@@ -1426,6 +1557,7 @@ calcolato su {num(dati['n_sab'])} rilevazioni ufficiali fatte di sabato. I posti
 <ul class="punti">{''.join(f'<li>{x}</li>' for x in punti)}</ul>
 {grafico_profilo(prof, f"Sabato: occupazione media dei parcheggi di {c} per ora")}
 
+{(f'<p class="avviso">Com\'è andato l\'ultimo weekend: <a href="{RAPPORTI[0]["url"]}#{slug}">{e(RAPPORTI[0]["titolo"])}</a></p>') if RAPPORTI and c in RAPPORTI[0]["dati"]["citta"] else ''}
 <h2>I parcheggi dal più libero al più pieno il sabato pomeriggio</h2>
 {tabella}
 <p class="note">Occupazione media il sabato tra le 15 e le 19, ora italiana. «Quando arrivare»: prima dell'ora in cui
@@ -1653,6 +1785,7 @@ def main():
 
     info = []
     carica_dettagli(args.out)
+    carica_rapporti(args.out)
     if args.senza_dati:
         parcheggi, catalogo, tot = [], {c: [] for c in CITTA}, {"n": 0, "primo": None}
     else:
@@ -1692,6 +1825,11 @@ def main():
             os.remove(f_shop)
     for c, d in SHOPPING.items():
         scrivi(os.path.join(out, CITTA[c]["slug"], "shopping", "index.html"), genera_shopping(c, d, oggi))
+
+    # 2a. Rapporti dell'Osservatorio
+    slugs = {p["slug"] for p in parcheggi}
+    for r in RAPPORTI:
+        scrivi(os.path.join(out, r["url"].strip("/"), "index.html"), genera_rapporto(r, slugs))
 
     # 2b. Home e pagine città
     scrivi(os.path.join(out, "index.html"), genera_home(per_citta, catalogo, tot, oggi))
@@ -1761,6 +1899,7 @@ Le statistiche vengono calcolate ogni notte dai dati ufficiali raccolti da ParkP
     if parcheggi or os.path.exists(os.path.join(out, "osservatorio", "index.html")):
         urls.append((f"{SITE}/osservatorio/", "0.8"))
     urls += [(f"{SITE}/{CITTA[c]['slug']}/shopping/", "0.8") for c in SHOPPING]
+    urls += [(SITE + r["url"], "0.7") for r in RAPPORTI]
     urls += [(f"{SITE}/parcheggi/{p['slug']}", "0.7") for p in parcheggi]
     xml = ['<?xml version="1.0" encoding="UTF-8"?>',
            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
