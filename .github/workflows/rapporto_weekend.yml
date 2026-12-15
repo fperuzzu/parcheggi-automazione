@@ -25,6 +25,8 @@ jobs:
           TURSO_URL: ${{ secrets.TURSO_URL }}
           TURSO_TOKEN: ${{ secrets.TURSO_TOKEN }}
         run: python strumenti/rapporto_weekend.py "${{ inputs.sabato }}" rapporto.json
+      - name: JSON nel registro
+        run: echo "RAPPORTO_JSON $(python -c 'import json;print(json.dumps(json.load(open("rapporto.json")),ensure_ascii=False))')"
       - uses: actions/upload-artifact@v4
         with:
           name: rapporto-weekend
