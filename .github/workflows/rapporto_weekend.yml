@@ -1,0 +1,31 @@
+name: Rapporto weekend
+
+# Solo lettura: calcola i numeri di un weekend (per i rapporti dell'Osservatorio) e li allega all'esecuzione.
+on:
+  workflow_dispatch:
+    inputs:
+      sabato:
+        description: "Sabato del weekend (AAAA-MM-GG)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  rapporto:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests
+      - name: Calcola il rapporto
+        env:
+          TURSO_URL: ${{ secrets.TURSO_URL }}
+          TURSO_TOKEN: ${{ secrets.TURSO_TOKEN }}
+        run: python strumenti/rapporto_weekend.py "${{ inputs.sabato }}" rapporto.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rapporto-weekend
+          path: rapporto.json
