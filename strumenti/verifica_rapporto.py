@@ -72,6 +72,13 @@ for c, nomi in PIENI.items():
               "WHERE citta=? AND nome=? AND timestamp >= ? AND timestamp < ?", [c, n, utc(date(2026, 12, 8), 0), utc(date(2026, 12, 12), 0)])[0]
         print(f"- {c}/{n}: min liberi {r[0]}, liberi=0 in {r[1]} letture su {r[2]}, valori diversi {r[3]}")
 
+print("\n## 3b. Parcheggi dati 'con più posto': il dato varia davvero? (feriali 9–11 dic e sabato)")
+for c, n in [("Torino", "CAIO MARIO"), ("Torino", "PALAZZO NUOTO"), ("Torino", "MOLINETTE"), ("Bologna", "Autostazione"),
+             ("Firenze", "Pieraccini Meyer"), ("Firenze", "Careggi CTO"), ("Firenze", "Alberti")]:
+    r = q("SELECT MIN(liberi), MAX(liberi), MAX(totali), COUNT(DISTINCT liberi), COUNT(*) FROM storico "
+          "WHERE citta=? AND nome=? AND timestamp >= ? AND timestamp < ?", [c, n, utc(date(2026, 12, 9), 0), utc(sab + timedelta(days=1), 0)])[0]
+    print(f"- {c}/{n}: liberi da {r[0]} a {r[1]} su {r[2]} posti, {r[3]} valori diversi in {r[4]} letture")
+
 print("\n## 4. Letture per sabato usato come 'sabato normale'")
 limite = sab.replace(day=1)
 for d in range(1, 121):

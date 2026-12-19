@@ -92,7 +92,9 @@ def main():
     limite = sab.replace(day=1)
     sabati = [limite - timedelta(days=d) for d in range(1, 121) if (limite - timedelta(days=d)).weekday() == 5]
     p_norm, n_sabati = media_profili(sabati)
-    feriali = [sab - timedelta(days=d) for d in (4, 3, 2)]   # mar, mer, gio della stessa settimana
+    # Mercoledì e giovedì della stessa settimana (il martedì può essere festivo, es. 8 dicembre;
+    # il venerdì prima delle feste è già "da shopping")
+    feriali = [sab - timedelta(days=d) for d in (3, 2)]
     p_fer, _ = media_profili(feriali)
 
     rapporto = {"sabato": sab.isoformat(), "domenica": dom.isoformat(), "generato": datetime.now(UTC).isoformat()[:19],
@@ -110,7 +112,9 @@ def main():
             ore_g = {h: v for h, v in ore.items() if h in ORE}
             if not ore_g:
                 continue
-            pieno_da = next((h for h in sorted(ore_g) if ore_g[h] >= 95), None)
+            # "Pieno" solo se resta oltre il 95% per almeno 3 ore di fila (non un attimo di punta)
+            pieno_da = next((h for h in sorted(ore_g)
+                             if all(ore_g.get(h + k, 0) >= 95 for k in range(3))), None)
             mx = max(ore_g.items(), key=lambda x: x[1])
             norm = None  # media dello stesso parcheggio nei sabati normali, se c'è
             pk.append({"nome": n, "posti": posti[(cc, n)], "punta_ora": mx[0], "punta_occ": round(mx[1], 1),

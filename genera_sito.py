@@ -972,7 +972,6 @@ def genera_rapporto(r, slugs):
     for c, x in d["citta"].items():
         pom = _media_ore(x["sabato"], range(15, 19))
         pom_dom = _media_ore(x["domenica"], range(15, 19))
-        norm = _media_ore(x["sabato_normale"], range(15, 19)) if x["sabati_normali_usati"] >= 4 else None
         fer = _media_ore(x["feriale"], range(15, 19))
         pk = x["parcheggi_dettaglio"]
         pieni = sorted([p for p in pk if p["pieno_da"] is not None and p["pieno_da"] <= 18], key=lambda p: p["pieno_da"])
@@ -983,8 +982,8 @@ def genera_rapporto(r, slugs):
             sl = slug_parcheggio(c, p["nome"])
             return f'<a href="/parcheggi/{sl}">{e(nome)}</a>' if sl in slugs else e(nome)
 
-        confronto = (f", contro il <strong>{norm:.0f}%</strong> di un sabato normale" if norm is not None
-                     else f", contro il <strong>{fer:.0f}%</strong> di un pomeriggio feriale della stessa settimana"
+        # Confronto solo con i feriali della stessa settimana (dati completi, una lettura ogni 15 minuti)
+        confronto = (f", contro il <strong>{fer:.0f}%</strong> di un pomeriggio feriale della stessa settimana"
                      if fer is not None else "")
         frasi = [f"{gsab[0].upper() + gsab[1:]}, tra le 15 e le 19, i {x['parcheggi']} parcheggi monitorati erano pieni in media al "
                  f"<strong>{pom:.0f}%</strong>{confronto}."]
@@ -1002,8 +1001,7 @@ def genera_rapporto(r, slugs):
         if pom_dom is not None:
             frasi.append(f"{gdom}, stessa fascia oraria: {pom_dom:.0f}%.")
         ore = [10, 12, 14, 16, 18, 20]
-        cols = [("Sab", x["sabato"]), ("Dom", x["domenica"])] + (
-            [("Sabato normale", x["sabato_normale"])] if norm is not None else [("Feriale", x["feriale"])])
+        cols = [("Sabato", x["sabato"]), ("Domenica", x["domenica"]), ("Feriale", x["feriale"])]
         tab = ("<div class='rank-wrap'><table class='rank'><thead><tr><th>Ora</th>"
                + "".join(f"<th>{t}</th>" for t, _ in cols) + "</tr></thead><tbody>"
                + "".join("<tr><td>" + ora(h) + "</td>" + "".join(
@@ -1020,22 +1018,20 @@ def genera_rapporto(r, slugs):
     titolo = f"{r['titolo']} | Osservatorio ParkPulse"
     descr = ("Bologna, Torino e Firenze: occupazione dei parcheggi ora per ora nel weekend del "
              f"{r['periodo']}, parcheggi pieni e dove c'era posto, a confronto con un weekend normale.")
-    n_norm = max(x["sabati_normali_usati"] for x in d["citta"].values())
     corpo = f"""
 <div class="crumbs"><a href="/">ParkPulse</a> › <a href="/osservatorio/">Osservatorio</a> › Weekend del {r['periodo']}</div>
 <span class="tag">Rapporto · dati ufficiali</span>
 <h1>{e(r['titolo'])}</h1>
 <p class="lead">Com'è andato il weekend nei parcheggi in struttura di {elenco_naturale(d['citta'])}:
-96 rilevazioni al giorno per città (una ogni 15 minuti), confrontate con i sabati normali.</p>
+96 rilevazioni al giorno per città (una ogni 15 minuti), confrontate con i giorni feriali della stessa settimana.</p>
 <div class="kpis">{''.join(sintesi)}</div>
 {''.join(sezioni)}
 <h2>Metodo e uso dei dati</h2>
 <div class="box">
 <p>Occupazione = posti occupati / posti totali, dai dati open data ufficiali, media per ora (ora italiana) pesata
-sul numero di posti di ogni parcheggio. «Pieno» = oltre il 95% dei posti occupati.
-«Sabato normale» = media dei {n_norm} sabati precedenti al mese del rapporto (fino a 120 giorni prima), quando
-disponibili; prima dell'8 dicembre 2026 le rilevazioni erano meno frequenti, quindi il confronto è indicativo.
-Per Firenze il confronto è con i pomeriggi feriali della stessa settimana (dati ripresi l'8 dicembre).</p>
+sul numero di posti di ogni parcheggio. «Pieno» = oltre il 95% dei posti occupati per almeno tre ore di fila.
+«Feriale» = media di mercoledì e giovedì della stessa settimana, alla stessa ora. Non confrontiamo con i sabati
+precedenti perché prima dell'8 dicembre 2026 le rilevazioni erano poche al giorno e il confronto non sarebbe affidabile.</p>
 <p>Dati del rapporto: <a href="{r['file']}">{r['file'].rsplit('/', 1)[-1]}</a> (CC BY 4.0).
 Citazione suggerita: <em>“Fonte: Osservatorio ParkPulse (parkpulse.it) su dati open data ufficiali”</em>.
 Per giornalisti: <a href="mailto:{EMAIL}?subject=Rapporto%20ParkPulse">{EMAIL}</a>.</p>
