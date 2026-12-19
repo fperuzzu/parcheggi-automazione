@@ -983,8 +983,9 @@ def genera_rapporto(r, slugs):
             return f'<a href="/parcheggi/{sl}">{e(nome)}</a>' if sl in slugs else e(nome)
 
         # Confronto solo con i feriali della stessa settimana (dati completi, una lettura ogni 15 minuti)
-        confronto = (f", contro il <strong>{fer:.0f}%</strong> di un pomeriggio feriale della stessa settimana"
-                     if fer is not None else "")
+        confronto = ("" if fer is None
+                     else f", come in un pomeriggio feriale della stessa settimana ({fer:.0f}%)" if abs(pom - fer) < 3
+                     else f", contro il <strong>{fer:.0f}%</strong> di un pomeriggio feriale della stessa settimana")
         frasi = [f"{gsab[0].upper() + gsab[1:]}, tra le 15 e le 19, i {x['parcheggi']} parcheggi monitorati erano pieni in media al "
                  f"<strong>{pom:.0f}%</strong>{confronto}."]
         if x["ore_sopra_90"]:
