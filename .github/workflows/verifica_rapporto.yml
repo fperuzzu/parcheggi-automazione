@@ -1,0 +1,27 @@
+name: Verifica rapporto
+
+# Solo lettura: ricontrolla in modo indipendente i numeri di un rapporto weekend.
+on:
+  workflow_dispatch:
+    inputs:
+      sabato:
+        description: "Sabato del weekend (AAAA-MM-GG)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  verifica:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests
+      - name: Verifica
+        env:
+          TURSO_URL: ${{ secrets.TURSO_URL }}
+          TURSO_TOKEN: ${{ secrets.TURSO_TOKEN }}
+        run: python strumenti/verifica_rapporto.py "${{ inputs.sabato }}"
